@@ -2043,6 +2043,24 @@ export type ApikeysV1ApiKey = {
      * permissions
      */
     permissions?: Array<string>;
+    /**
+     * previous_secret_expires_at
+     *
+     * When the previous secret stops working. Unset unless a staged rotation overlap is active.
+     */
+    previous_secret_expires_at?: GoogleProtobufTimestamp;
+    /**
+     * secret_rotated_at
+     *
+     * When the current secret was issued by a rotation. Unset if the key was never rotated.
+     */
+    secret_rotated_at?: GoogleProtobufTimestamp;
+    /**
+     * secret_state
+     *
+     * Whether only the current secret is valid, or the previous secret is also valid until previous_secret_expires_at.
+     */
+    secret_state?: ApikeysV1SecretState;
 };
 
 /**
@@ -2135,6 +2153,14 @@ export type ApikeysV1MarkApiKeyUsedRequest = {
 
 /**
  * RotateApiKeyRequest
+ *
+ * An empty body replaces the secret immediately and every earlier secret stops
+ * working. overlap_seconds stages the rotation instead: the current secret keeps
+ * working until the deadline, and staging again while an overlap is active fails.
+ * replace_pending reissues the new secret during an active overlap without
+ * moving or extending the previous secret's deadline.
+ * rotate_api_key.single_mode // overlap_seconds and replace_pending are mutually exclusive
+ *
  */
 export type ApikeysV1RotateApiKeyRequest = {
     /**
@@ -2145,6 +2171,18 @@ export type ApikeysV1RotateApiKeyRequest = {
      * key_id
      */
     key_id: string;
+    /**
+     * overlap_seconds
+     *
+     * Stage the rotation: keep the current secret working for this many seconds (300 to 604800). Rejected while an overlap is already active. Omit to replace the secret immediately.
+     */
+    overlap_seconds?: number | null;
+    /**
+     * replace_pending
+     *
+     * During an active overlap, replace the new secret with a fresh one. The previous secret and its deadline are unchanged.
+     */
+    replace_pending?: boolean;
 };
 
 /**
@@ -2156,6 +2194,11 @@ export type ApikeysV1RotateApiKeyResponse = {
      */
     api_key?: ApikeysV1ApiKey;
 };
+
+/**
+ * SecretState
+ */
+export type ApikeysV1SecretState = 'SECRET_STATE_UNSPECIFIED' | 'SECRET_STATE_SINGLE' | 'SECRET_STATE_OVERLAP';
 
 /**
  * UpdateApiKeyRequest
@@ -2185,6 +2228,12 @@ export type ApikeysV1UpdateApiKeyRequest = {
      * replace_policies
      */
     replace_policies?: boolean;
+    /**
+     * retire_previous_secret
+     *
+     * Stop accepting the previous secret now instead of at its overlap deadline. No-op when no overlap is active.
+     */
+    retire_previous_secret?: boolean;
 };
 
 /**
@@ -2262,49 +2311,6 @@ export type AuthV1AddEmailRequest = {
      */
     email?: string;
 };
-
-/**
- * ApplyOrgLifecycleRequest
- */
-export type AuthV1ApplyOrgLifecycleRequest = {
-    /**
-     * org_id
-     */
-    org_id?: string;
-    /**
-     * state
-     */
-    state?: AuthV1OrganizationState;
-    /**
-     * lifecycle_version
-     */
-    lifecycle_version?: string;
-    /**
-     * purge_after
-     */
-    purge_after?: GoogleProtobufTimestamp;
-    /**
-     * reservation_id
-     *
-     * Set for api when the transition was prepared by billing.
-     */
-    reservation_id?: string;
-};
-
-/**
- * ApplyOrgLifecycleResponse
- */
-export type AuthV1ApplyOrgLifecycleResponse = {
-    /**
-     * status
-     */
-    status?: AuthV1ApplyOrgLifecycleResponseStatus;
-};
-
-/**
- * Status
- */
-export type AuthV1ApplyOrgLifecycleResponseStatus = 'STATUS_UNSPECIFIED' | 'STATUS_APPLIED' | 'STATUS_IGNORED_STALE' | 'STATUS_IN_PROGRESS' | 'STATUS_DONE';
 
 /**
  * AttachPolicyRequest
@@ -2685,30 +2691,6 @@ export type AuthV1GetOrganizationRequest = {
 };
 
 /**
- * GetOrganizationStateRequest
- */
-export type AuthV1GetOrganizationStateRequest = {
-    /**
-     * org_id
-     */
-    org_id?: string;
-};
-
-/**
- * GetOrganizationStateResponse
- */
-export type AuthV1GetOrganizationStateResponse = {
-    /**
-     * state
-     */
-    state?: AuthV1OrganizationState;
-    /**
-     * lifecycle_version
-     */
-    lifecycle_version?: string;
-};
-
-/**
  * GetUserDeletionPreviewRequest
  */
 export type AuthV1GetUserDeletionPreviewRequest = {
@@ -2794,23 +2776,6 @@ export type AuthV1InitiateEmailChangeRequest = {
      * new_email
      */
     new_email?: string;
-};
-
-/**
- * InternalOrgIdsRequest
- */
-export type AuthV1InternalOrgIdsRequest = {
-    [key: string]: never;
-};
-
-/**
- * InternalOrgIdsResponse
- */
-export type AuthV1InternalOrgIdsResponse = {
-    /**
-     * org_ids
-     */
-    org_ids?: Array<string>;
 };
 
 /**
@@ -3967,62 +3932,6 @@ export type AuthV1PolicyRequest = {
 };
 
 /**
- * RecentUser
- */
-export type AuthV1RecentUser = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * email
-     */
-    email?: string;
-    /**
-     * first_name
-     */
-    first_name?: string;
-    /**
-     * last_name
-     */
-    last_name?: string;
-    /**
-     * email_verified
-     */
-    email_verified?: boolean;
-    /**
-     * created_at
-     */
-    created_at?: GoogleProtobufTimestamp;
-    /**
-     * last_login_at
-     */
-    last_login_at?: GoogleProtobufTimestamp;
-};
-
-/**
- * RecentUsersRequest
- */
-export type AuthV1RecentUsersRequest = {
-    /**
-     * limit
-     *
-     * Maximum users to return; clamped server-side.
-     */
-    limit?: number;
-};
-
-/**
- * RecentUsersResponse
- */
-export type AuthV1RecentUsersResponse = {
-    /**
-     * users
-     */
-    users?: Array<AuthV1RecentUser>;
-};
-
-/**
  * RefreshTokenRequest
  */
 export type AuthV1RefreshTokenRequest = {
@@ -4292,30 +4201,6 @@ export type AuthV1ResolveIdentityPermissionsResponse = {
 };
 
 /**
- * RetentionPoint
- *
- * Share of a registration cohort that logged in at least `days` after signup.
- */
-export type AuthV1RetentionPoint = {
-    /**
-     * days
-     */
-    days?: number;
-    /**
-     * cohort
-     */
-    cohort?: string;
-    /**
-     * retained
-     */
-    retained?: string;
-    /**
-     * rate
-     */
-    rate?: number | 'NaN' | 'Infinity' | '-Infinity';
-};
-
-/**
  * RevokeInvitationRequest
  */
 export type AuthV1RevokeInvitationRequest = {
@@ -4523,20 +4408,6 @@ export type AuthV1SignIn = {
      * current marks the sign-in of the access token making the request.
      */
     current?: boolean;
-};
-
-/**
- * SignupDay
- */
-export type AuthV1SignupDay = {
-    /**
-     * day
-     */
-    day?: GoogleProtobufTimestamp;
-    /**
-     * count
-     */
-    count?: string;
 };
 
 /**
@@ -4884,61 +4755,6 @@ export type AuthV1UserRequest = {
      * user_id
      */
     user_id?: string;
-};
-
-/**
- * UserStatsRequest
- */
-export type AuthV1UserStatsRequest = {
-    [key: string]: never;
-};
-
-/**
- * UserStatsResponse
- *
- * Aggregate user metrics for the platform.
- */
-export type AuthV1UserStatsResponse = {
-    /**
-     * total_users
-     */
-    total_users?: string;
-    /**
-     * total_orgs
-     */
-    total_orgs?: string;
-    /**
-     * registered_today
-     */
-    registered_today?: string;
-    /**
-     * registered_7d
-     */
-    registered_7d?: string;
-    /**
-     * registered_30d
-     */
-    registered_30d?: string;
-    /**
-     * active_24h
-     */
-    active_24h?: string;
-    /**
-     * active_7d
-     */
-    active_7d?: string;
-    /**
-     * active_30d
-     */
-    active_30d?: string;
-    /**
-     * signups
-     */
-    signups?: Array<AuthV1SignupDay>;
-    /**
-     * retention
-     */
-    retention?: Array<AuthV1RetentionPoint>;
 };
 
 /**
@@ -5507,6 +5323,13 @@ export type BillingV1GetBillingConfigRequest = {
 };
 
 /**
+ * GetEntitlementsRequest
+ */
+export type BillingV1GetEntitlementsRequest = {
+    [key: string]: never;
+};
+
+/**
  * GetPaymentMethodFromPaymentIntentRequest
  */
 export type BillingV1GetPaymentMethodFromPaymentIntentRequest = {
@@ -5599,6 +5422,10 @@ export type BillingV1GetPlanResponse = {
      * is_public
      */
     is_public?: boolean;
+    /**
+     * entitlements
+     */
+    entitlements?: BillingV1PlanEntitlements;
 };
 
 /**
@@ -5960,6 +5787,70 @@ export type BillingV1Plan = {
      * is_public
      */
     is_public?: boolean;
+    /**
+     * entitlements
+     */
+    entitlements?: BillingV1PlanEntitlements;
+};
+
+/**
+ * PlanEntitlements
+ */
+export type BillingV1PlanEntitlements = {
+    /**
+     * custom_domain
+     */
+    custom_domain?: boolean;
+    /**
+     * verified_domain
+     */
+    verified_domain?: boolean;
+    /**
+     * support_cases
+     */
+    support_cases?: boolean;
+    /**
+     * support_chat
+     */
+    support_chat?: boolean;
+    /**
+     * limits
+     */
+    limits?: BillingV1PlanLimits;
+};
+
+/**
+ * PlanLimits
+ */
+export type BillingV1PlanLimits = {
+    /**
+     * max_projects
+     */
+    max_projects?: number;
+    /**
+     * max_videos
+     */
+    max_videos?: number;
+    /**
+     * max_images
+     */
+    max_images?: number;
+    /**
+     * max_team_members
+     */
+    max_team_members?: number;
+    /**
+     * storage_bytes
+     */
+    storage_bytes?: string;
+    /**
+     * bandwidth_bytes
+     */
+    bandwidth_bytes?: string;
+    /**
+     * api_requests_per_month
+     */
+    api_requests_per_month?: number;
 };
 
 /**
@@ -7158,6 +7049,20 @@ export type ImagesV1MarkImageProcessedRequest = {
 };
 
 /**
+ * RenewImageUploadRequest
+ */
+export type ImagesV1RenewImageUploadRequest = {
+    /**
+     * project_id
+     */
+    project_id?: string;
+    /**
+     * image_id
+     */
+    image_id?: string;
+};
+
+/**
  * TakeUnprocessedImageRequest
  */
 export type ImagesV1TakeUnprocessedImageRequest = {
@@ -7254,6 +7159,24 @@ export type ImagesV1UpdateProcessedImageDataRequest = {
      * format
      */
     format?: string;
+    /**
+     * s3_path
+     *
+     * Key of the processed object. When set, the file is moved to it.
+     */
+    s3_path?: string | null;
+};
+
+/**
+ * UpdateProcessedImageDataResponse
+ */
+export type ImagesV1UpdateProcessedImageDataResponse = {
+    /**
+     * s3_path
+     *
+     * The file's key after the update. The caller may remove the original only when this is the processed object.
+     */
+    s3_path?: string;
 };
 
 /**
@@ -7558,6 +7481,20 @@ export type PostsV1PostUpload = {
      * upload_expires
      */
     upload_expires?: GoogleProtobufTimestamp;
+};
+
+/**
+ * RenewPostUploadRequest
+ */
+export type PostsV1RenewPostUploadRequest = {
+    /**
+     * project_id
+     */
+    project_id?: string;
+    /**
+     * post_id
+     */
+    post_id?: string;
 };
 
 /**
@@ -8193,37 +8130,6 @@ export type SupportV1Topic = {
 };
 
 /**
- * ReceiveStorageEventRequest
- */
-export type UploadV1ReceiveStorageEventRequest = {
-    /**
-     * bucket
-     */
-    bucket?: string;
-    /**
-     * object_key
-     */
-    object_key?: string;
-    /**
-     * object_size
-     *
-     * int64.gte = 0
-     *
-     */
-    object_size?: string | null;
-};
-
-/**
- * ReceiveStorageEventResponse
- */
-export type UploadV1ReceiveStorageEventResponse = {
-    /**
-     * status
-     */
-    status?: string;
-};
-
-/**
  * AudioTrack
  */
 export type VideosV1AudioTrack = {
@@ -8261,43 +8167,6 @@ export type VideosV1Chapter = {
      * start_time_sec
      */
     start_time_sec?: number;
-};
-
-/**
- * ClearVideoRepackageRequest
- *
- * Field 1 matches VideoIdRequest. Without requested_at the flag is cleared
- * unconditionally; with it, only if no newer repackage request arrived.
- */
-export type VideosV1ClearVideoRepackageRequest = {
-    /**
-     * video_id
-     */
-    video_id?: string;
-    /**
-     * requested_at
-     */
-    requested_at?: GoogleProtobufTimestamp;
-};
-
-/**
- * ConversionGetVideoRequest
- */
-export type VideosV1ConversionGetVideoRequest = {
-    /**
-     * id
-     */
-    id?: string;
-};
-
-/**
- * CreateRenditionsRequest
- */
-export type VideosV1CreateRenditionsRequest = {
-    /**
-     * renditions
-     */
-    renditions?: Array<VideosV1RenditionInput>;
 };
 
 /**
@@ -8431,47 +8300,43 @@ export type VideosV1DeleteVideoRequest = {
 };
 
 /**
- * File
+ * GenerateSubtitleTranslationsRequest
  */
-export type VideosV1File = {
-    /**
-     * id
-     */
-    id?: string;
+export type VideosV1GenerateSubtitleTranslationsRequest = {
     /**
      * project_id
      */
     project_id?: string;
     /**
-     * format
+     * video_id
      */
-    format?: string;
+    video_id?: string;
     /**
-     * s3_path
+     * source_subtitle_id
      */
-    s3_path?: string;
+    source_subtitle_id?: string;
     /**
-     * name
+     * target_languages
      */
-    name?: string;
-    /**
-     * size
-     */
-    size?: string;
-    /**
-     * status
-     */
-    status?: string;
+    target_languages?: Array<string>;
 };
 
 /**
- * FileIdRequest
+ * GenerateSubtitlesRequest
  */
-export type VideosV1FileIdRequest = {
+export type VideosV1GenerateSubtitlesRequest = {
     /**
-     * id
+     * project_id
      */
-    id?: string;
+    project_id?: string;
+    /**
+     * video_id
+     */
+    video_id?: string;
+    /**
+     * language_code
+     */
+    language_code?: string;
 };
 
 /**
@@ -8636,167 +8501,17 @@ export type VideosV1ListVideosResponse = {
 };
 
 /**
- * MarkVideoFailedRequest
+ * RenewVideoUploadRequest
  */
-export type VideosV1MarkVideoFailedRequest = {
+export type VideosV1RenewVideoUploadRequest = {
     /**
-     * file_id
+     * project_id
      */
-    file_id?: string;
-};
-
-/**
- * MarkVideoProcessedRequest
- */
-export type VideosV1MarkVideoProcessedRequest = {
-    /**
-     * file_id
-     */
-    file_id?: string;
-    /**
-     * size
-     */
-    size?: string;
-};
-
-/**
- * Rendition
- */
-export type VideosV1Rendition = {
-    /**
-     * id
-     */
-    id?: string;
+    project_id?: string;
     /**
      * video_id
      */
     video_id?: string;
-    /**
-     * resolution
-     */
-    resolution?: string;
-    /**
-     * resolution_value
-     */
-    resolution_value?: string;
-    /**
-     * fps
-     */
-    fps?: number | 'NaN' | 'Infinity' | '-Infinity';
-    /**
-     * hdr
-     */
-    hdr?: boolean;
-    /**
-     * status
-     */
-    status?: string;
-    /**
-     * bitrate
-     */
-    bitrate?: string | null;
-    /**
-     * codec
-     */
-    codec?: string | null;
-    /**
-     * s3_path
-     */
-    s3_path?: string | null;
-    /**
-     * m3u8_url
-     */
-    m3u8_url?: string | null;
-    /**
-     * dash_url
-     */
-    dash_url?: string | null;
-    /**
-     * error_message
-     */
-    error_message?: string | null;
-    /**
-     * is_lowest_resolution
-     */
-    is_lowest_resolution?: boolean;
-    /**
-     * retry_count
-     */
-    retry_count?: number | null;
-};
-
-/**
- * RenditionInput
- *
- * A single rendition to create; CreateRenditionsRequest carries a batch.
- */
-export type VideosV1RenditionInput = {
-    /**
-     * video_id
-     */
-    video_id?: string;
-    /**
-     * resolution
-     */
-    resolution?: string;
-    /**
-     * resolution_value
-     */
-    resolution_value?: string;
-    /**
-     * fps
-     */
-    fps?: number | 'NaN' | 'Infinity' | '-Infinity';
-    /**
-     * hdr
-     */
-    hdr?: boolean;
-    /**
-     * status
-     */
-    status?: string;
-    /**
-     * bitrate
-     */
-    bitrate?: string | null;
-    /**
-     * codec
-     */
-    codec?: string | null;
-    /**
-     * is_lowest_resolution
-     */
-    is_lowest_resolution?: boolean;
-};
-
-/**
- * RenditionList
- */
-export type VideosV1RenditionList = {
-    /**
-     * renditions
-     */
-    renditions?: Array<VideosV1Rendition>;
-};
-
-/**
- * RepackageRequestList
- *
- * Field 1 matches VideoIdList so older processors keep decoding ids.
- */
-export type VideosV1RepackageRequestList = {
-    /**
-     * ids
-     */
-    ids?: Array<string>;
-    /**
-     * requested_at
-     *
-     * repackage_requested_at observed per video id; pass it back to ClearVideoRepackage.
-     */
-    requested_at?: {
-        [key: string]: GoogleProtobufTimestamp;
-    };
 };
 
 /**
@@ -8827,48 +8542,18 @@ export type VideosV1Subtitle = {
      * vtt_path
      */
     vtt_path?: string;
-};
-
-/**
- * SubtitleRow
- *
- * We mirrored sqlc GetVideoSubtitlesRow fields consumed by the packager.
- */
-export type VideosV1SubtitleRow = {
     /**
-     * id
+     * has_word_timing
      */
-    id?: string;
+    has_word_timing?: boolean;
     /**
-     * video_id
+     * words_path
      */
-    video_id?: string;
+    words_path?: string;
     /**
-     * language_code
+     * karaoke_vtt_path
      */
-    language_code?: string;
-    /**
-     * label
-     */
-    label?: string;
-    /**
-     * s3_path
-     */
-    s3_path?: string;
-    /**
-     * vtt_path
-     */
-    vtt_path?: string | null;
-};
-
-/**
- * SubtitleRowList
- */
-export type VideosV1SubtitleRowList = {
-    /**
-     * subtitles
-     */
-    subtitles?: Array<VideosV1SubtitleRow>;
+    karaoke_vtt_path?: string;
 };
 
 /**
@@ -8934,84 +8619,6 @@ export type VideosV1TrackUploadTarget = {
 };
 
 /**
- * UpdateFileForHLSRequest
- */
-export type VideosV1UpdateFileForHlsRequest = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * s3_path
-     */
-    s3_path?: string;
-};
-
-/**
- * UpdateFileStatusRequest
- */
-export type VideosV1UpdateFileStatusRequest = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * status
-     */
-    status?: string;
-};
-
-/**
- * UpdateRenditionErrorRequest
- */
-export type VideosV1UpdateRenditionErrorRequest = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * error_message
-     */
-    error_message?: string | null;
-};
-
-/**
- * UpdateRenditionPathsRequest
- */
-export type VideosV1UpdateRenditionPathsRequest = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * s3_path
-     */
-    s3_path?: string | null;
-    /**
-     * m3u8_url
-     */
-    m3u8_url?: string | null;
-    /**
-     * dash_url
-     */
-    dash_url?: string | null;
-};
-
-/**
- * UpdateRenditionStatusRequest
- */
-export type VideosV1UpdateRenditionStatusRequest = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * status
-     */
-    status?: string;
-};
-
-/**
  * UpdateVideoChaptersRequest
  */
 export type VideosV1UpdateVideoChaptersRequest = {
@@ -9027,44 +8634,6 @@ export type VideosV1UpdateVideoChaptersRequest = {
      * chapters
      */
     chapters?: Array<VideosV1Chapter>;
-};
-
-/**
- * UpdateVideoDataRequest
- */
-export type VideosV1UpdateVideoDataRequest = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * duration
-     */
-    duration?: number | 'NaN' | 'Infinity' | '-Infinity';
-    /**
-     * width
-     */
-    width?: number;
-    /**
-     * height
-     */
-    height?: number;
-    /**
-     * codec
-     */
-    codec?: string;
-    /**
-     * bitrate
-     */
-    bitrate?: number;
-    /**
-     * framerate
-     */
-    framerate?: string;
-    /**
-     * hdr
-     */
-    hdr?: boolean;
 };
 
 /**
@@ -9199,76 +8768,6 @@ export type VideosV1VideoChapters = {
 };
 
 /**
- * VideoIdList
- */
-export type VideosV1VideoIdList = {
-    /**
-     * ids
-     */
-    ids?: Array<string>;
-};
-
-/**
- * VideoIdRequest
- */
-export type VideosV1VideoIdRequest = {
-    /**
-     * video_id
-     */
-    video_id?: string;
-};
-
-/**
- * VideoRecord
- */
-export type VideosV1VideoRecord = {
-    /**
-     * id
-     */
-    id?: string;
-    /**
-     * poster_id
-     */
-    poster_id?: string;
-    /**
-     * duration
-     */
-    duration?: number | 'NaN' | 'Infinity' | '-Infinity';
-    /**
-     * width
-     */
-    width?: number;
-    /**
-     * height
-     */
-    height?: number;
-    /**
-     * codec
-     */
-    codec?: string;
-    /**
-     * bitrate
-     */
-    bitrate?: number;
-    /**
-     * framerate
-     */
-    framerate?: string;
-    /**
-     * hdr
-     */
-    hdr?: boolean;
-    /**
-     * video_quality
-     */
-    video_quality?: string;
-    /**
-     * in_feed
-     */
-    in_feed?: boolean;
-};
-
-/**
  * VideoScopeRequest
  */
 export type VideosV1VideoScopeRequest = {
@@ -9284,6 +8783,9 @@ export type VideosV1VideoScopeRequest = {
 
 /**
  * VideoUpload
+ *
+ * VideoUpload carries the upload URLs for a video and its poster. On renewal a
+ * URL is empty when that object has already been received.
  */
 export type VideosV1VideoUpload = {
     /**
@@ -9306,20 +8808,6 @@ export type VideosV1VideoUpload = {
      * expires_at
      */
     expires_at?: GoogleProtobufTimestamp;
-};
-
-/**
- * VideoView
- */
-export type VideosV1VideoView = {
-    /**
-     * video
-     */
-    video?: VideosV1VideoRecord;
-    /**
-     * file
-     */
-    file?: VideosV1File;
 };
 
 /**
@@ -10989,6 +10477,12 @@ export type ApikeysV1ApiKeyServiceUpdateApiKeyData = {
          * replace_policies
          */
         replace_policies?: boolean;
+        /**
+         * retire_previous_secret
+         *
+         * Stop accepting the previous secret now instead of at its overlap deadline. No-op when no overlap is active.
+         */
+        retire_previous_secret?: boolean;
     };
     path: {
         /**
@@ -11023,7 +10517,31 @@ export type ApikeysV1ApiKeyServiceUpdateApiKeyResponses = {
 export type ApikeysV1ApiKeyServiceUpdateApiKeyResponse = ApikeysV1ApiKeyServiceUpdateApiKeyResponses[keyof ApikeysV1ApiKeyServiceUpdateApiKeyResponses];
 
 export type ApikeysV1ApiKeyServiceRotateApiKeyData = {
-    body?: never;
+    /**
+     * RotateApiKeyRequest
+     *
+     * An empty body replaces the secret immediately and every earlier secret stops
+     * working. overlap_seconds stages the rotation instead: the current secret keeps
+     * working until the deadline, and staging again while an overlap is active fails.
+     * replace_pending reissues the new secret during an active overlap without
+     * moving or extending the previous secret's deadline.
+     * rotate_api_key.single_mode // overlap_seconds and replace_pending are mutually exclusive
+     *
+     */
+    body: {
+        /**
+         * overlap_seconds
+         *
+         * Stage the rotation: keep the current secret working for this many seconds (300 to 604800). Rejected while an overlap is already active. Omit to replace the secret immediately.
+         */
+        overlap_seconds?: number | null;
+        /**
+         * replace_pending
+         *
+         * During an active overlap, replace the new secret with a fresh one. The previous secret and its deadline are unchanged.
+         */
+        replace_pending?: boolean;
+    };
     path: {
         /**
          * org_id
@@ -14235,6 +13753,31 @@ export type BillingV1PaymentServiceCalculateGenericTaxResponses = {
 
 export type BillingV1PaymentServiceCalculateGenericTaxResponse = BillingV1PaymentServiceCalculateGenericTaxResponses[keyof BillingV1PaymentServiceCalculateGenericTaxResponses];
 
+export type BillingV1PlanServiceGetEntitlementsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/billing/v1/entitlements';
+};
+
+export type BillingV1PlanServiceGetEntitlementsErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type BillingV1PlanServiceGetEntitlementsError = BillingV1PlanServiceGetEntitlementsErrors[keyof BillingV1PlanServiceGetEntitlementsErrors];
+
+export type BillingV1PlanServiceGetEntitlementsResponses = {
+    /**
+     * Success
+     */
+    200: BillingV1PlanEntitlements;
+};
+
+export type BillingV1PlanServiceGetEntitlementsResponse = BillingV1PlanServiceGetEntitlementsResponses[keyof BillingV1PlanServiceGetEntitlementsResponses];
+
 export type BillingV1PlanServiceListPlansData = {
     body?: never;
     path?: never;
@@ -15199,6 +14742,40 @@ export type ImagesV1ImageServiceDeleteImageResponses = {
 
 export type ImagesV1ImageServiceDeleteImageResponse = ImagesV1ImageServiceDeleteImageResponses[keyof ImagesV1ImageServiceDeleteImageResponses];
 
+export type ImagesV1ImageServiceRenewImageUploadData = {
+    body?: never;
+    path: {
+        /**
+         * project_id
+         */
+        project_id: string;
+        /**
+         * image_id
+         */
+        image_id: string;
+    };
+    query?: never;
+    url: '/media/v1/projects/{project_id}/images/{image_id}/upload/renew';
+};
+
+export type ImagesV1ImageServiceRenewImageUploadErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type ImagesV1ImageServiceRenewImageUploadError = ImagesV1ImageServiceRenewImageUploadErrors[keyof ImagesV1ImageServiceRenewImageUploadErrors];
+
+export type ImagesV1ImageServiceRenewImageUploadResponses = {
+    /**
+     * Success
+     */
+    200: ImagesV1ImageUpload;
+};
+
+export type ImagesV1ImageServiceRenewImageUploadResponse = ImagesV1ImageServiceRenewImageUploadResponses[keyof ImagesV1ImageServiceRenewImageUploadResponses];
+
 export type ImagesV1ImageServiceUpdateImageVisibilityData = {
     /**
      * UpdateImageVisibilityRequest
@@ -15828,6 +15405,40 @@ export type PostsV1PostServiceGetPostResponses = {
 };
 
 export type PostsV1PostServiceGetPostResponse = PostsV1PostServiceGetPostResponses[keyof PostsV1PostServiceGetPostResponses];
+
+export type PostsV1PostServiceRenewPostUploadData = {
+    body?: never;
+    path: {
+        /**
+         * project_id
+         */
+        project_id: string;
+        /**
+         * post_id
+         */
+        post_id: string;
+    };
+    query?: never;
+    url: '/posts/v1/projects/{project_id}/posts/{post_id}/upload/renew';
+};
+
+export type PostsV1PostServiceRenewPostUploadErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type PostsV1PostServiceRenewPostUploadError = PostsV1PostServiceRenewPostUploadErrors[keyof PostsV1PostServiceRenewPostUploadErrors];
+
+export type PostsV1PostServiceRenewPostUploadResponses = {
+    /**
+     * Success
+     */
+    200: PostsV1PostUpload;
+};
+
+export type PostsV1PostServiceRenewPostUploadResponse = PostsV1PostServiceRenewPostUploadResponses[keyof PostsV1PostServiceRenewPostUploadResponses];
 
 export type ProjectV1ProjectServiceListProjectsData = {
     body?: never;
@@ -16895,6 +16506,48 @@ export type VideosV1SubtitleServiceDeleteAllSubtitlesResponses = {
 
 export type VideosV1SubtitleServiceDeleteAllSubtitlesResponse = VideosV1SubtitleServiceDeleteAllSubtitlesResponses[keyof VideosV1SubtitleServiceDeleteAllSubtitlesResponses];
 
+export type VideosV1SubtitleServiceGenerateSubtitlesData = {
+    /**
+     * GenerateSubtitlesRequest
+     */
+    body: {
+        /**
+         * language_code
+         */
+        language_code?: string;
+    };
+    path: {
+        /**
+         * project_id
+         */
+        project_id: string;
+        /**
+         * video_id
+         */
+        video_id: string;
+    };
+    query?: never;
+    url: '/media/v1/projects/{project_id}/videos/{video_id}/subtitles/generate';
+};
+
+export type VideosV1SubtitleServiceGenerateSubtitlesErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type VideosV1SubtitleServiceGenerateSubtitlesError = VideosV1SubtitleServiceGenerateSubtitlesErrors[keyof VideosV1SubtitleServiceGenerateSubtitlesErrors];
+
+export type VideosV1SubtitleServiceGenerateSubtitlesResponses = {
+    /**
+     * Success
+     */
+    200: GoogleProtobufEmpty;
+};
+
+export type VideosV1SubtitleServiceGenerateSubtitlesResponse = VideosV1SubtitleServiceGenerateSubtitlesResponses[keyof VideosV1SubtitleServiceGenerateSubtitlesResponses];
+
 export type VideosV1SubtitleServiceDeleteSubtitlesByLanguageData = {
     body?: never;
     path: {
@@ -16932,6 +16585,52 @@ export type VideosV1SubtitleServiceDeleteSubtitlesByLanguageResponses = {
 };
 
 export type VideosV1SubtitleServiceDeleteSubtitlesByLanguageResponse = VideosV1SubtitleServiceDeleteSubtitlesByLanguageResponses[keyof VideosV1SubtitleServiceDeleteSubtitlesByLanguageResponses];
+
+export type VideosV1SubtitleServiceGenerateSubtitleTranslationsData = {
+    /**
+     * GenerateSubtitleTranslationsRequest
+     */
+    body: {
+        /**
+         * source_subtitle_id
+         */
+        source_subtitle_id?: string;
+        /**
+         * target_languages
+         */
+        target_languages?: Array<string>;
+    };
+    path: {
+        /**
+         * project_id
+         */
+        project_id: string;
+        /**
+         * video_id
+         */
+        video_id: string;
+    };
+    query?: never;
+    url: '/media/v1/projects/{project_id}/videos/{video_id}/subtitles/translate';
+};
+
+export type VideosV1SubtitleServiceGenerateSubtitleTranslationsErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type VideosV1SubtitleServiceGenerateSubtitleTranslationsError = VideosV1SubtitleServiceGenerateSubtitleTranslationsErrors[keyof VideosV1SubtitleServiceGenerateSubtitleTranslationsErrors];
+
+export type VideosV1SubtitleServiceGenerateSubtitleTranslationsResponses = {
+    /**
+     * Success
+     */
+    200: GoogleProtobufEmpty;
+};
+
+export type VideosV1SubtitleServiceGenerateSubtitleTranslationsResponse = VideosV1SubtitleServiceGenerateSubtitleTranslationsResponses[keyof VideosV1SubtitleServiceGenerateSubtitleTranslationsResponses];
 
 export type VideosV1SubtitleServiceCreateSubtitleUploadData = {
     /**
@@ -17183,6 +16882,40 @@ export type VideosV1VideoServiceDeleteVideoResponses = {
 };
 
 export type VideosV1VideoServiceDeleteVideoResponse = VideosV1VideoServiceDeleteVideoResponses[keyof VideosV1VideoServiceDeleteVideoResponses];
+
+export type VideosV1VideoServiceRenewVideoUploadData = {
+    body?: never;
+    path: {
+        /**
+         * project_id
+         */
+        project_id: string;
+        /**
+         * video_id
+         */
+        video_id: string;
+    };
+    query?: never;
+    url: '/media/v1/projects/{project_id}/videos/{video_id}/upload/renew';
+};
+
+export type VideosV1VideoServiceRenewVideoUploadErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type VideosV1VideoServiceRenewVideoUploadError = VideosV1VideoServiceRenewVideoUploadErrors[keyof VideosV1VideoServiceRenewVideoUploadErrors];
+
+export type VideosV1VideoServiceRenewVideoUploadResponses = {
+    /**
+     * Success
+     */
+    200: VideosV1VideoUpload;
+};
+
+export type VideosV1VideoServiceRenewVideoUploadResponse = VideosV1VideoServiceRenewVideoUploadResponses[keyof VideosV1VideoServiceRenewVideoUploadResponses];
 
 export type VideosV1VideoServiceUpdateVideoVisibilityData = {
     /**
