@@ -252,9 +252,9 @@ await authV1InvitationServiceRevokeInvitation({path: {org_id: orgId, invitation_
 
 The API contract is documented once, in the Rixl docs:
 
-- [Versioning and deprecation](https://docs.rixl.com/en/home/platform/api-documentation/versioning)
-- [Errors, retries and idempotency](https://docs.rixl.com/en/home/platform/api-documentation/error-handling)
-- [Pagination](https://docs.rixl.com/en/home/platform/api-documentation/pagination)
+- [Versioning and deprecation](https://developers.rixl.com/en/home/developer/versioning)
+- [Errors, retries and idempotency](https://developers.rixl.com/en/home/developer/error-handling)
+- [Pagination](https://developers.rixl.com/en/home/developer/pagination)
 
 ## Development
 
