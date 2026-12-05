@@ -4,7 +4,7 @@
  * @vitest-environment happy-dom
  */
 
-import {describe, it, expect, beforeEach, vi} from "vite-plus/test";
+import {describe, it, expect, beforeEach, afterEach, vi} from "vite-plus/test";
 import {getAllCookiesStartWith, setCookie, deleteCookie} from "@/cookie/util.ts";
 
 describe("Cookie Utilities", () => {
@@ -67,8 +67,13 @@ describe("Cookie Utilities", () => {
 
       const result: Partial<Record<string, string>> = getAllCookiesStartWith("prefix");
 
-      expect(result).not.toHaveProperty("prefix");
-      expect(result).toHaveProperty("key");
+      expect(result).toEqual({key: "value"});
+    });
+
+    it("splits each pair on its first equals sign and keeps a pair without one", () => {
+      vi.spyOn(document, "cookie", "get").mockReturnValueOnce(" prefix_flag; prefix_token= a=b= ;; other_key=1;prefix_id=7");
+
+      expect(getAllCookiesStartWith("prefix")).toEqual({flag: "", token: "a=b=", id: "7"});
     });
   });
 
@@ -133,6 +138,59 @@ describe("Cookie Utilities", () => {
       });
 
       expect(document.cookie).toContain("test_multi=value");
+    });
+  });
+
+  describe("the cookie string setCookie writes", () => {
+    const written = () => {
+      const setter = vi.spyOn(document, "cookie", "set");
+      return () => setter.mock.calls.map(([cookie]) => cookie);
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it("carries every attribute it is given, in order", () => {
+      const cookies = written();
+
+      setCookie("name", "value", {path: "/", domain: "example.com", secure: true, sameSite: "Strict"});
+
+      expect(cookies()).toEqual(["name=value; path=/; domain=example.com; secure; samesite=Strict"]);
+    });
+
+    it("leaves out the attributes it is not given", () => {
+      const cookies = written();
+
+      setCookie("name", "value", {path: "", domain: "", secure: false});
+
+      expect(cookies()).toEqual(["name=value"]);
+    });
+
+    it("expires a number of days from now", () => {
+      vi.useFakeTimers({now: new Date("2026-01-01T00:00:00Z"), toFake: ["Date"]});
+      const cookies = written();
+
+      setCookie("name", "value", {expires: 2});
+
+      expect(cookies()).toEqual(["name=value; expires=Sat, 03 Jan 2026 00:00:00 GMT"]);
+    });
+
+    it("expires at a given date", () => {
+      const cookies = written();
+
+      setCookie("name", "value", {expires: new Date("2026-05-04T03:02:01Z")});
+
+      expect(cookies()).toEqual(["name=value; expires=Mon, 04 May 2026 03:02:01 GMT"]);
+    });
+
+    it("escapes only what a cookie value cannot hold", () => {
+      const cookies = written();
+
+      setCookie("na/me^`|", 'a b;c,d"e\\f#$&+/:<=>?@[]^`{|}');
+
+      expect(cookies()).toEqual(["na%2Fme^`|=a%20b%3Bc%2Cd%22e%5Cf#$&+/:<=>?@[]^`{|}"]);
     });
   });
 

@@ -66,7 +66,7 @@ describe("OAuth Provider Module", () => {
       expect(url).toContain("client_id=test-client-id");
       expect(url).toContain("redirect_uri=https%3A%2F%2Fapp.example.com");
       expect(url).toContain("response_type=code");
-      expect(url).toContain("scope=openid+email");
+      expect(new URL(url).searchParams.get("scope")).toBe("openid email");
       expect(url).toContain("state=test_state_123");
     });
 
@@ -383,6 +383,39 @@ describe("OAuth Provider Module", () => {
       expect(result.authUrl.get()).toBeNull();
 
       consoleWarnSpy.mockRestore();
+    });
+
+    it("keeps each provider's config to itself", () => {
+      const google = createOAuthProvider({
+        provider: AuthProvider.GOOGLE,
+        metadata: {name: "Google", authBaseUrl: "https://accounts.google.com/auth", defaultScopes: ["openid"], responseType: "id_token"},
+      });
+      const apple = createOAuthProvider({
+        provider: AuthProvider.APPLE,
+        metadata: {name: "Apple", authBaseUrl: "https://appleid.apple.com/auth", defaultScopes: ["openid"], responseType: "code"},
+      });
+
+      google.config.set({clientId: "google-client"});
+      google.updateAuthUrl();
+
+      expect(apple.config.get()).toBeNull();
+      expect(apple.authUrl.get()).toBeNull();
+    });
+
+    it("clears the auth URL once the config is removed", () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const result = createOAuthProvider({
+        provider: AuthProvider.GOOGLE,
+        metadata: {name: "Google", authBaseUrl: "https://accounts.google.com/auth", defaultScopes: ["openid"], responseType: "id_token"},
+      });
+      result.config.set({clientId: "test-client-id"});
+      result.updateAuthUrl();
+
+      result.config.set(null);
+      result.updateAuthUrl();
+
+      expect(result.authUrl.get()).toBeNull();
+      vi.mocked(console.warn).mockRestore();
     });
 
     it("should handle multiple provider types", () => {
