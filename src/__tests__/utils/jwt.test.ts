@@ -4,7 +4,7 @@
  */
 
 import {describe, it, expect, beforeEach} from "vite-plus/test";
-import {decodeToken, decodeAndSetUser, isTokenExpired} from "@/utils/jwt";
+import {decodeOrgClaims, decodeToken, decodeAndSetUser, isTokenExpired} from "@/utils/jwt";
 import {user} from "@/userStore";
 import {createMockJWT, createMockUser} from "./test-helpers";
 
@@ -104,6 +104,27 @@ describe("JWT Utils", () => {
     it("should handle edge case: 1ms before expiry", () => {
       const almostExpired = Date.now() + 1;
       expect(isTokenExpired(almostExpired)).toBe(false);
+    });
+  });
+
+  describe("decodeOrgClaims", () => {
+    it("reads the user, sign-in, org and role a token is for", () => {
+      const token = createMockJWT({id: "user-1", sign_in_id: "sign-in-1", org_id: "org-a", role: "member"});
+
+      expect(decodeOrgClaims(token)).toEqual({userId: "user-1", signInId: "sign-in-1", orgId: "org-a", role: "member"});
+    });
+
+    it("leaves the claims a token lacks empty", () => {
+      const token = createMockJWT({id: undefined, sign_in_id: undefined, org_id: "org-a"});
+
+      expect(decodeOrgClaims(token)).toEqual({userId: "", signInId: "", orgId: "org-a", role: ""});
+    });
+
+    it.each([
+      ["names no org", createMockJWT({org_id: undefined})],
+      ["is not a JWT", "not-a-jwt"],
+    ])("is undefined for a token that %s", (_case, token) => {
+      expect(decodeOrgClaims(token)).toBeUndefined();
     });
   });
 });
