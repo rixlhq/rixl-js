@@ -4,9 +4,18 @@
  * @vitest-environment happy-dom
  */
 
-import {describe, it, expect, beforeEach, afterEach} from "vite-plus/test";
-import {completeOAuthCallback, detectProvider, googleAuthUrl, googleConfig, hasProviderResponse, updateGoogleAuthUrl} from "@/providers";
-import {STATE_STORAGE_KEY_PREFIX} from "@/constants";
+import {describe, it, expect, beforeEach, afterEach, vi} from "vite-plus/test";
+import {
+  completeOAuthCallback,
+  detectProvider,
+  githubAuthUrl,
+  githubConfig,
+  googleAuthUrl,
+  googleConfig,
+  hasProviderResponse,
+  updateGoogleAuthUrl,
+} from "@/providers";
+import {PKCE_STORAGE_KEY_PREFIX, STATE_STORAGE_KEY_PREFIX} from "@/constants";
 import {urlParams} from "@/url";
 
 const GOOGLE_STATE_KEY = `${STATE_STORAGE_KEY_PREFIX}google`;
@@ -82,6 +91,82 @@ describe("completeOAuthCallback", () => {
     expect(sessionStorage.getItem(GOOGLE_STATE_KEY)).toBe(nextState);
   });
 
+  it("strips every bookkeeping param a provider appends", () => {
+    arriveFromProvider(
+      `/#id_token=an-id-token&state=${STATE}&token_type=Bearer&expires_in=3600&scope=openid&session_state=s1&authuser=0&prompt=none&hd=example.com`
+    );
+
+    completeOAuthCallback();
+
+    expect(window.location.href).toBe("http://localhost:3000/");
+  });
+
+  it("strips an access token returned in the other half of the URL", () => {
+    arriveFromProvider(`/?id_token=an-id-token&state=${STATE}#access_token=an-access-token`);
+
+    completeOAuthCallback();
+
+    expect(window.location.href).toBe("http://localhost:3000/");
+  });
+
+  it("leaves a response whose state no longer validates in place", () => {
+    const href = "/#id_token=an-id-token&state=google_stale";
+    arriveFromProvider(href);
+    urlParams.set("state", "google_stale");
+
+    completeOAuthCallback();
+
+    expect(window.location.href).toBe(`http://localhost:3000${href}`);
+    expect(sessionStorage.getItem(GOOGLE_STATE_KEY)).toBe(STATE);
+  });
+
+  it("strips Telegram mini app init data, which no auth URL is rebuilt for", () => {
+    window.history.replaceState({}, "", "/app#tgWebAppData=init-data");
+    urlParams.set("tgWebAppData", "init-data");
+    try {
+      completeOAuthCallback();
+    } finally {
+      urlParams.delete("tgWebAppData");
+    }
+
+    expect(window.location.href).toBe("http://localhost:3000/app");
+  });
+
+  describe("a GitHub authorization code", () => {
+    const GITHUB_STATE = "github_abc";
+
+    beforeEach(() => {
+      githubConfig.set({clientId: "github-client", redirectUri: "http://localhost:3000/callback"});
+      window.history.replaceState({}, "", `/callback?code=a-code&state=${GITHUB_STATE}`);
+      sessionStorage.setItem(`${STATE_STORAGE_KEY_PREFIX}github`, GITHUB_STATE);
+      sessionStorage.setItem(`${PKCE_STORAGE_KEY_PREFIX}github`, "a-verifier");
+      urlParams.set("code", "a-code");
+      urlParams.set("state", GITHUB_STATE);
+    });
+
+    afterEach(() => {
+      urlParams.delete("code");
+      githubConfig.set(null);
+      githubAuthUrl.set(null);
+    });
+
+    it("discards the PKCE verifier the code was redeemed with", () => {
+      completeOAuthCallback();
+
+      expect(sessionStorage.getItem(`${PKCE_STORAGE_KEY_PREFIX}github`)).not.toBe("a-verifier");
+      expect(window.location.href).toBe("http://localhost:3000/callback");
+    });
+
+    it("rebuilds the GitHub auth URL with a fresh state and verifier", async () => {
+      completeOAuthCallback();
+
+      await vi.waitFor(() => expect(githubAuthUrl.get()).not.toBeNull());
+      const nextState = new URL(githubAuthUrl.get()!).searchParams.get("state");
+      expect(nextState).not.toBe(GITHUB_STATE);
+      expect(sessionStorage.getItem(`${STATE_STORAGE_KEY_PREFIX}github`)).toBe(nextState);
+    });
+  });
+
   it("does nothing when the URL holds no provider response", () => {
     window.history.replaceState({}, "", "/dash?tab=media");
 
@@ -105,6 +190,15 @@ describe("hasProviderResponse", () => {
     // detectProvider() rejects it, so nothing else would report this arrival.
     expect(detectProvider()).toBeUndefined();
     expect(hasProviderResponse()).toBe(true);
+  });
+
+  it.each(["code", "access_token", "tgWebAppData"])("is true for a response carrying %s", (param) => {
+    urlParams.set(param, "a-credential");
+    try {
+      expect(hasProviderResponse()).toBe(true);
+    } finally {
+      urlParams.delete(param);
+    }
   });
 
   it("is false on an ordinary page load", () => {

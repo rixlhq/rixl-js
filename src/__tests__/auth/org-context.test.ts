@@ -108,6 +108,28 @@ describe("Each tab has its own org and access token", () => {
 });
 
 describe("Refresh names the org", () => {
+  it("refuses a rotation for an org the tab has moved away from, keeping only its refresh token", async () => {
+    const tab = await signIn();
+    await tab.use().selectOrganization("org-b");
+    const access = await tab.use().getToken();
+    const {rotateRefreshToken} = await import("../../auth/refresh-rotation");
+    const dropTokens = vi.fn();
+
+    const rotation = rotateRefreshToken({signIn: tab.use().signInMarker.get(), orgId: "org-a", tabOrg: "org-a"}, dropTokens);
+
+    await expect(rotation).rejects.toMatchObject({
+      name: "ApiError",
+      status: 409,
+      endpoint: "/auth/v1/token",
+      message: "The tab's organization changed during the refresh",
+    });
+    expect(await tab.use().getToken()).toBe(access);
+    const {data: rotated} = (await mocks.refresh.mock.results.at(-1)!.value) as {data: {refresh_token: string}};
+    expect(tab.use().refreshToken.get()).toBe(rotated.refresh_token);
+    expect(sentOrgs().at(-1)).toBe("org-a");
+    expect(dropTokens).not.toHaveBeenCalled();
+  });
+
   it("sends the sign-in token's org from a tab that never selected one", async () => {
     await signIn();
     const newTab = await openTab();
