@@ -8283,6 +8283,12 @@ export type VideosV1DeleteVideoChapterRequest = {
      * start_time_sec
      */
     start_time_sec?: string;
+    /**
+     * expected_revision
+     *
+     * Revision the edit was based on. If the chapters have changed since, the request fails with ABORTED (HTTP 409) and the current chapters in the error details. Omit to apply the edit to the latest chapters.
+     */
+    expected_revision?: string | null;
 };
 
 /**
@@ -8634,6 +8640,12 @@ export type VideosV1UpdateVideoChaptersRequest = {
      * chapters
      */
     chapters?: Array<VideosV1Chapter>;
+    /**
+     * expected_revision
+     *
+     * Revision the edit was based on. If the chapters have changed since, the request fails with ABORTED (HTTP 409) and the current chapters in the error details. Omit to apply the edit to the latest chapters.
+     */
+    expected_revision?: string | null;
 };
 
 /**
@@ -8765,6 +8777,12 @@ export type VideosV1VideoChapters = {
      * chapters
      */
     chapters?: Array<VideosV1Chapter>;
+    /**
+     * revision
+     *
+     * Revision of the chapter list. Send it back as expected_revision on the next edit to reject the edit if someone else changed the chapters first.
+     */
+    revision?: string;
 };
 
 /**
@@ -16311,6 +16329,12 @@ export type VideosV1ChapterServiceUpdateVideoChapters2Data = {
          * start_time_sec
          */
         'chapters.start_time_sec'?: number;
+        /**
+         * expected_revision
+         *
+         * Revision the edit was based on. If the chapters have changed since, the request fails with ABORTED (HTTP 409) and the current chapters in the error details. Omit to apply the edit to the latest chapters.
+         */
+        expected_revision?: string;
     };
     url: '/media/v1/projects/{project_id}/videos/{video_id}/chapters';
 };
@@ -16376,6 +16400,12 @@ export type VideosV1ChapterServiceUpdateVideoChaptersData = {
          * chapters
          */
         chapters?: Array<VideosV1Chapter>;
+        /**
+         * expected_revision
+         *
+         * Revision the edit was based on. If the chapters have changed since, the request fails with ABORTED (HTTP 409) and the current chapters in the error details. Omit to apply the edit to the latest chapters.
+         */
+        expected_revision?: string | null;
     };
     path: {
         /**
@@ -16425,7 +16455,14 @@ export type VideosV1ChapterServiceDeleteVideoChapterData = {
          */
         start_time_sec: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * expected_revision
+         *
+         * Revision the edit was based on. If the chapters have changed since, the request fails with ABORTED (HTTP 409) and the current chapters in the error details. Omit to apply the edit to the latest chapters.
+         */
+        expected_revision?: string;
+    };
     url: '/media/v1/projects/{project_id}/videos/{video_id}/chapters/{start_time_sec}';
 };
 
