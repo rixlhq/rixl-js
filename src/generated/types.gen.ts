@@ -8333,6 +8333,10 @@ export type SupportV1Topic = {
      * sort_order
      */
     sort_order?: number;
+    /**
+     * essential
+     */
+    essential?: boolean;
 };
 
 /**
