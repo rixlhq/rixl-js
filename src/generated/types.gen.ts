@@ -3231,6 +3231,26 @@ export type AuthV1ListSignInsResponse = {
 };
 
 /**
+ * ListUserLabelsRequest
+ */
+export type AuthV1ListUserLabelsRequest = {
+    /**
+     * user_ids
+     */
+    user_ids?: Array<string>;
+};
+
+/**
+ * ListUserLabelsResponse
+ */
+export type AuthV1ListUserLabelsResponse = {
+    /**
+     * labels
+     */
+    labels?: Array<AuthV1UserLabel>;
+};
+
+/**
  * ListUserPoliciesRequest
  */
 export type AuthV1ListUserPoliciesRequest = {
@@ -4731,6 +4751,26 @@ export type AuthV1UserInfo = {
      * permissions
      */
     permissions?: Array<string>;
+};
+
+/**
+ * UserLabel
+ */
+export type AuthV1UserLabel = {
+    /**
+     * user_id
+     */
+    user_id?: string;
+    /**
+     * username
+     *
+     * The slug of the user's personal organization, their only unique handle.
+     */
+    username?: string;
+    /**
+     * name
+     */
+    name?: string;
 };
 
 /**
@@ -6865,6 +6905,29 @@ export type GoogleProtobufValue = null | number | string | boolean | Array<unkno
 };
 
 /**
+ * The Status type defines a logical error model suitable for gRPC and REST APIs.
+ */
+export type GoogleRpcStatus = {
+    /**
+     * The status code, which should be an enum value of google.rpc.Code.
+     */
+    code?: number;
+    /**
+     * A developer-facing error message.
+     */
+    message?: string;
+    /**
+     * A list of messages that carry the error details.
+     */
+    details?: Array<GoogleProtobufAny>;
+};
+
+/**
+ * CacheInvalidationState
+ */
+export type ImagesV1CacheInvalidationState = 'CACHE_INVALIDATION_STATE_UNSPECIFIED' | 'CACHE_INVALIDATION_STATE_DONE' | 'CACHE_INVALIDATION_STATE_PENDING' | 'CACHE_INVALIDATION_STATE_FAILED';
+
+/**
  * CreateImageUploadRequest
  */
 export type ImagesV1CreateImageUploadRequest = {
@@ -6880,6 +6943,12 @@ export type ImagesV1CreateImageUploadRequest = {
      * name
      */
     name?: string;
+    /**
+     * size
+     *
+     * Exact byte size of the image. When set, the upload URL only accepts a body of this length. Images are limited to 50 MiB; larger values are rejected with INVALID_ARGUMENT, and stored objects over the limit are deleted and the upload marked failed.
+     */
+    size?: string;
 };
 
 /**
@@ -7032,6 +7101,12 @@ export type ImagesV1MarkImageFailedRequest = {
      * file_id
      */
     file_id?: string;
+    /**
+     * reason
+     *
+     * Why the processor rejected the image, e.g. "SVG_REJECTED: active_element".
+     */
+    reason?: string | null;
 };
 
 /**
@@ -7049,6 +7124,16 @@ export type ImagesV1MarkImageProcessedRequest = {
 };
 
 /**
+ * RenewImageClaimRequest
+ */
+export type ImagesV1RenewImageClaimRequest = {
+    /**
+     * file_id
+     */
+    file_id?: string;
+};
+
+/**
  * RenewImageUploadRequest
  */
 export type ImagesV1RenewImageUploadRequest = {
@@ -7060,6 +7145,32 @@ export type ImagesV1RenewImageUploadRequest = {
      * image_id
      */
     image_id?: string;
+};
+
+/**
+ * ReportCacheInvalidationRequest
+ */
+export type ImagesV1ReportCacheInvalidationRequest = {
+    /**
+     * file_id
+     */
+    file_id?: string;
+    /**
+     * url
+     */
+    url?: string;
+    /**
+     * state
+     */
+    state?: ImagesV1CacheInvalidationState;
+    /**
+     * attempts
+     */
+    attempts?: number;
+    /**
+     * last_error
+     */
+    last_error?: string;
 };
 
 /**
@@ -7311,6 +7422,18 @@ export type PostsV1CreatePostUploadRequest = {
      * video_quality
      */
     video_quality?: CommonV1VideoQuality;
+    /**
+     * size
+     *
+     * Exact byte size of the video. When set, the upload URL only accepts a body of this length. Videos are limited to 5,000,000,000 bytes; larger values are rejected with INVALID_ARGUMENT, and stored objects over the limit are deleted and the upload marked failed.
+     */
+    size?: string;
+    /**
+     * poster_size
+     *
+     * Exact byte size of the poster image. When set, the poster upload URL only accepts a body of this length. Posters are limited to 50 MiB; larger values are rejected with INVALID_ARGUMENT.
+     */
+    poster_size?: string;
 };
 
 /**
@@ -7520,6 +7643,45 @@ export type ProjectV1CreateProjectRequest = {
 };
 
 /**
+ * CustomDomainState
+ */
+export type ProjectV1CustomDomainState = 'CUSTOM_DOMAIN_STATE_UNSPECIFIED' | 'CUSTOM_DOMAIN_STATE_PENDING' | 'CUSTOM_DOMAIN_STATE_VERIFYING' | 'CUSTOM_DOMAIN_STATE_ACTIVE' | 'CUSTOM_DOMAIN_STATE_FAILED';
+
+/**
+ * CustomDomainStatus
+ */
+export type ProjectV1CustomDomainStatus = {
+    /**
+     * state
+     */
+    state?: ProjectV1CustomDomainState;
+    /**
+     * txt_record_name
+     */
+    txt_record_name?: string;
+    /**
+     * txt_record_value
+     */
+    txt_record_value?: string;
+    /**
+     * expires_at
+     */
+    expires_at?: GoogleProtobufTimestamp;
+    /**
+     * last_checked_at
+     */
+    last_checked_at?: GoogleProtobufTimestamp;
+    /**
+     * verified_at
+     */
+    verified_at?: GoogleProtobufTimestamp;
+    /**
+     * error
+     */
+    error?: string;
+};
+
+/**
  * DeleteProjectRequest
  */
 export type ProjectV1DeleteProjectRequest = {
@@ -7621,12 +7783,42 @@ export type ProjectV1Project = {
      * updated_at
      */
     updated_at?: GoogleProtobufTimestamp;
+    /**
+     * custom_domain_status
+     *
+     * Ownership and activation state of custom_domain; unset when no domain is configured.
+     */
+    custom_domain_status?: ProjectV1CustomDomainStatus;
 };
 
 /**
  * RemoveCustomDomainRequest
  */
 export type ProjectV1RemoveCustomDomainRequest = {
+    /**
+     * project_id
+     */
+    project_id?: string;
+    /**
+     * org_id
+     */
+    org_id?: string;
+};
+
+/**
+ * ResolveCustomDomainRequest
+ */
+export type ProjectV1ResolveCustomDomainRequest = {
+    /**
+     * hostname
+     */
+    hostname?: string;
+};
+
+/**
+ * ResolveCustomDomainResponse
+ */
+export type ProjectV1ResolveCustomDomainResponse = {
     /**
      * project_id
      */
@@ -7689,6 +7881,20 @@ export type ProjectV1UpdateVideoQualityRequest = {
      * video_quality
      */
     video_quality: CommonV1VideoQuality;
+};
+
+/**
+ * VerifyCustomDomainRequest
+ */
+export type ProjectV1VerifyCustomDomainRequest = {
+    /**
+     * project_id
+     */
+    project_id?: string;
+    /**
+     * org_id
+     */
+    org_id?: string;
 };
 
 /**
@@ -8130,6 +8336,103 @@ export type SupportV1Topic = {
 };
 
 /**
+ * BatchUploadItem
+ */
+export type UploadV1BatchUploadItem = {
+    /**
+     * kind
+     */
+    kind?: UploadV1UploadKind;
+    /**
+     * name
+     */
+    name?: string;
+    /**
+     * video_quality
+     *
+     * Only used for videos; unset falls back to the project default.
+     */
+    video_quality?: CommonV1VideoQuality;
+    /**
+     * client_ref
+     *
+     * Echoed back on the result so a client can match items to its own records.
+     */
+    client_ref?: string;
+};
+
+/**
+ * BatchUploadResult
+ *
+ * At most one of `video`, `image`, `error` may be set.
+ */
+export type UploadV1BatchUploadResult = {
+    /**
+     * index
+     */
+    index?: number;
+    /**
+     * client_ref
+     */
+    client_ref?: string;
+    /**
+     * video
+     */
+    video?: VideosV1VideoUpload;
+    /**
+     * image
+     */
+    image?: ImagesV1ImageUpload;
+    /**
+     * error
+     */
+    error?: GoogleRpcStatus;
+};
+
+/**
+ * CreateUploadBatchRequest
+ */
+export type UploadV1CreateUploadBatchRequest = {
+    /**
+     * project_id
+     */
+    project_id?: string;
+    /**
+     * org_id
+     */
+    org_id?: string;
+    /**
+     * items
+     */
+    items?: Array<UploadV1BatchUploadItem>;
+};
+
+/**
+ * CreateUploadBatchResponse
+ */
+export type UploadV1CreateUploadBatchResponse = {
+    /**
+     * results
+     *
+     * One result per item, in request order.
+     */
+    results?: Array<UploadV1BatchUploadResult>;
+    /**
+     * succeeded
+     */
+    succeeded?: number;
+    /**
+     * failed
+     */
+    failed?: number;
+};
+
+/**
+ * UploadKind
+ */
+export type UploadV1UploadKind = 'UPLOAD_KIND_UNSPECIFIED' | 'UPLOAD_KIND_VIDEO' | 'UPLOAD_KIND_IMAGE';
+
+/**
  * AudioTrack
  */
 export type VideosV1AudioTrack = {
@@ -8211,6 +8514,18 @@ export type VideosV1CreateVideoUploadRequest = {
      * video_quality
      */
     video_quality?: CommonV1VideoQuality;
+    /**
+     * size
+     *
+     * Exact byte size of the video. When set, the upload URL only accepts a body of this length. Videos are limited to 5,000,000,000 bytes; larger values are rejected with INVALID_ARGUMENT, and stored objects over the limit are deleted and the upload marked failed.
+     */
+    size?: string;
+    /**
+     * poster_size
+     *
+     * Exact byte size of the poster image. When set, the poster upload URL only accepts a body of this length. Posters are limited to 50 MiB; larger values are rejected with INVALID_ARGUMENT.
+     */
+    poster_size?: string;
 };
 
 /**
@@ -8507,6 +8822,37 @@ export type VideosV1ListVideosResponse = {
 };
 
 /**
+ * PosterFrameRequest
+ */
+export type VideosV1PosterFrameRequest = {
+    /**
+     * id
+     */
+    id?: string;
+    /**
+     * video_id
+     */
+    video_id?: string;
+    /**
+     * timestamp_seconds
+     */
+    timestamp_seconds?: number;
+    /**
+     * state
+     */
+    state?: VideosV1PosterFrameState;
+    /**
+     * created_at
+     */
+    created_at?: GoogleProtobufTimestamp;
+};
+
+/**
+ * PosterFrameState
+ */
+export type VideosV1PosterFrameState = 'POSTER_FRAME_STATE_UNSPECIFIED' | 'POSTER_FRAME_STATE_PENDING' | 'POSTER_FRAME_STATE_RUNNING' | 'POSTER_FRAME_STATE_DONE' | 'POSTER_FRAME_STATE_FAILED' | 'POSTER_FRAME_STATE_SUPERSEDED';
+
+/**
  * RenewVideoUploadRequest
  */
 export type VideosV1RenewVideoUploadRequest = {
@@ -8518,6 +8864,27 @@ export type VideosV1RenewVideoUploadRequest = {
      * video_id
      */
     video_id?: string;
+};
+
+/**
+ * SetVideoPosterFromFrameRequest
+ */
+export type VideosV1SetVideoPosterFromFrameRequest = {
+    /**
+     * project_id
+     */
+    project_id?: string;
+    /**
+     * video_id
+     */
+    video_id?: string;
+    /**
+     * timestamp_seconds
+     *
+     * double.finite = true
+     *
+     */
+    timestamp_seconds?: number;
 };
 
 /**
@@ -8757,12 +9124,18 @@ export type VideosV1Video = {
     visibility?: CommonV1Visibility;
     /**
      * file
+     *
+     * file.url is the HLS master; dash_url is the DASH manifest over the same segments.
      */
     file?: CommonV1File;
     /**
      * poster
      */
     poster?: ImagesV1Image;
+    /**
+     * dash_url
+     */
+    dash_url?: string | null;
 };
 
 /**
@@ -14697,6 +15070,12 @@ export type ImagesV1ImageServiceCreateImageUploadData = {
          * name
          */
         name?: string;
+        /**
+         * size
+         *
+         * Exact byte size of the image. When set, the upload URL only accepts a body of this length. Images are limited to 50 MiB; larger values are rejected with INVALID_ARGUMENT, and stored objects over the limit are deleted and the upload marked failed.
+         */
+        size?: string;
     };
     path: {
         /**
@@ -15225,6 +15604,18 @@ export type PostsV1PostServiceCreatePostUploadData = {
          * video_quality
          */
         video_quality?: CommonV1VideoQuality;
+        /**
+         * size
+         *
+         * Exact byte size of the video. When set, the upload URL only accepts a body of this length. Videos are limited to 5,000,000,000 bytes; larger values are rejected with INVALID_ARGUMENT, and stored objects over the limit are deleted and the upload marked failed.
+         */
+        size?: string;
+        /**
+         * poster_size
+         *
+         * Exact byte size of the poster image. When set, the poster upload URL only accepts a body of this length. Posters are limited to 50 MiB; larger values are rejected with INVALID_ARGUMENT.
+         */
+        poster_size?: string;
     };
     path: {
         /**
@@ -15678,6 +16069,40 @@ export type ProjectV1ProjectServiceSetCustomDomainResponses = {
 
 export type ProjectV1ProjectServiceSetCustomDomainResponse = ProjectV1ProjectServiceSetCustomDomainResponses[keyof ProjectV1ProjectServiceSetCustomDomainResponses];
 
+export type ProjectV1ProjectServiceVerifyCustomDomainData = {
+    body?: never;
+    path: {
+        /**
+         * org_id
+         */
+        org_id: string;
+        /**
+         * project_id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/organizations/{org_id}/projects/v1/{project_id}/custom-domain/verify';
+};
+
+export type ProjectV1ProjectServiceVerifyCustomDomainErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type ProjectV1ProjectServiceVerifyCustomDomainError = ProjectV1ProjectServiceVerifyCustomDomainErrors[keyof ProjectV1ProjectServiceVerifyCustomDomainErrors];
+
+export type ProjectV1ProjectServiceVerifyCustomDomainResponses = {
+    /**
+     * Success
+     */
+    200: ProjectV1Project;
+};
+
+export type ProjectV1ProjectServiceVerifyCustomDomainResponse = ProjectV1ProjectServiceVerifyCustomDomainResponses[keyof ProjectV1ProjectServiceVerifyCustomDomainResponses];
+
 export type ProjectV1ProjectServiceMoveProjectData = {
     /**
      * MoveProjectRequest
@@ -16121,6 +16546,54 @@ export type SupportV1SupportTicketServiceListTopicsResponses = {
 };
 
 export type SupportV1SupportTicketServiceListTopicsResponse = SupportV1SupportTicketServiceListTopicsResponses[keyof SupportV1SupportTicketServiceListTopicsResponses];
+
+export type UploadV1BatchUploadServiceCreateUploadBatchData = {
+    /**
+     * CreateUploadBatchRequest
+     */
+    body: {
+        /**
+         * org_id
+         */
+        org_id?: string;
+        /**
+         * items
+         */
+        items?: Array<UploadV1BatchUploadItem>;
+    };
+    headers?: {
+        /**
+         * Optional key (1-255 visible ASCII characters) that makes the request safe to retry. The first successful response is stored for 24 hours and a retry with the same key and payload is replayed verbatim — same IDs, URLs and expiry — with the response header `Idempotent-Replayed: true`. Reusing the key with a different payload fails with `400`; while the first request is still in flight a retry fails with `409` and a `Retry-After` header. A request that fails stores nothing, so the key can be reused. Replayed responses still count as billed API requests.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path: {
+        /**
+         * project_id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/media/v1/projects/{project_id}/uploads/batch';
+};
+
+export type UploadV1BatchUploadServiceCreateUploadBatchErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type UploadV1BatchUploadServiceCreateUploadBatchError = UploadV1BatchUploadServiceCreateUploadBatchErrors[keyof UploadV1BatchUploadServiceCreateUploadBatchErrors];
+
+export type UploadV1BatchUploadServiceCreateUploadBatchResponses = {
+    /**
+     * Success
+     */
+    200: UploadV1CreateUploadBatchResponse;
+};
+
+export type UploadV1BatchUploadServiceCreateUploadBatchResponse = UploadV1BatchUploadServiceCreateUploadBatchResponses[keyof UploadV1BatchUploadServiceCreateUploadBatchResponses];
 
 export type VideosV1AudioTrackServiceDeleteAllAudioTracksData = {
     body?: never;
@@ -16851,6 +17324,18 @@ export type VideosV1VideoServiceCreateVideoUploadData = {
          * video_quality
          */
         video_quality?: CommonV1VideoQuality;
+        /**
+         * size
+         *
+         * Exact byte size of the video. When set, the upload URL only accepts a body of this length. Videos are limited to 5,000,000,000 bytes; larger values are rejected with INVALID_ARGUMENT, and stored objects over the limit are deleted and the upload marked failed.
+         */
+        size?: string;
+        /**
+         * poster_size
+         *
+         * Exact byte size of the poster image. When set, the poster upload URL only accepts a body of this length. Posters are limited to 50 MiB; larger values are rejected with INVALID_ARGUMENT.
+         */
+        poster_size?: string;
     };
     headers?: {
         /**
@@ -16919,6 +17404,51 @@ export type VideosV1VideoServiceDeleteVideoResponses = {
 };
 
 export type VideosV1VideoServiceDeleteVideoResponse = VideosV1VideoServiceDeleteVideoResponses[keyof VideosV1VideoServiceDeleteVideoResponses];
+
+export type VideosV1VideoServiceSetVideoPosterFromFrameData = {
+    /**
+     * SetVideoPosterFromFrameRequest
+     */
+    body: {
+        /**
+         * timestamp_seconds
+         *
+         * double.finite = true
+         *
+         */
+        timestamp_seconds?: number;
+    };
+    path: {
+        /**
+         * project_id
+         */
+        project_id: string;
+        /**
+         * video_id
+         */
+        video_id: string;
+    };
+    query?: never;
+    url: '/media/v1/projects/{project_id}/videos/{video_id}/poster/frame';
+};
+
+export type VideosV1VideoServiceSetVideoPosterFromFrameErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type VideosV1VideoServiceSetVideoPosterFromFrameError = VideosV1VideoServiceSetVideoPosterFromFrameErrors[keyof VideosV1VideoServiceSetVideoPosterFromFrameErrors];
+
+export type VideosV1VideoServiceSetVideoPosterFromFrameResponses = {
+    /**
+     * Success
+     */
+    200: VideosV1PosterFrameRequest;
+};
+
+export type VideosV1VideoServiceSetVideoPosterFromFrameResponse = VideosV1VideoServiceSetVideoPosterFromFrameResponses[keyof VideosV1VideoServiceSetVideoPosterFromFrameResponses];
 
 export type VideosV1VideoServiceRenewVideoUploadData = {
     body?: never;
