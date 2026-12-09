@@ -5541,6 +5541,16 @@ export type BillingV1GetSubscriptionRequest = {
 };
 
 /**
+ * GetUsageStatusRequest
+ */
+export type BillingV1GetUsageStatusRequest = {
+    /**
+     * org_id
+     */
+    org_id?: string;
+};
+
+/**
  * HostedCheckoutSessionResponse
  */
 export type BillingV1HostedCheckoutSessionResponse = {
@@ -6374,6 +6384,92 @@ export type BillingV1UpsertPaymentMethodRequest = {
      * set_as_default
      */
     set_as_default?: boolean;
+};
+
+/**
+ * UsageMetric
+ */
+export type BillingV1UsageMetric = {
+    /**
+     * metric
+     *
+     * storage_bytes or api_requests.
+     */
+    metric?: string;
+    /**
+     * used
+     */
+    used?: string;
+    /**
+     * limit
+     */
+    limit?: string;
+    /**
+     * percent
+     */
+    percent?: number;
+    /**
+     * state
+     *
+     * ok, warning, reached, unknown or unlimited. used is meaningless when unknown.
+     */
+    state?: string;
+    /**
+     * as_of
+     */
+    as_of?: GoogleProtobufTimestamp;
+    /**
+     * source
+     */
+    source?: string;
+};
+
+/**
+ * UsageNotice
+ */
+export type BillingV1UsageNotice = {
+    /**
+     * id
+     */
+    id?: string;
+    /**
+     * kind
+     *
+     * usage.warning or usage.reached.
+     */
+    kind?: string;
+    /**
+     * metric
+     */
+    metric?: string;
+    /**
+     * created_at
+     */
+    created_at?: GoogleProtobufTimestamp;
+    /**
+     * actions
+     *
+     * Recovery action codes: upgrade, free_space, view_usage.
+     */
+    actions?: Array<string>;
+};
+
+/**
+ * UsageStatus
+ */
+export type BillingV1UsageStatus = {
+    /**
+     * plan_name
+     */
+    plan_name?: string;
+    /**
+     * metrics
+     */
+    metrics?: Array<BillingV1UsageMetric>;
+    /**
+     * notices
+     */
+    notices?: Array<BillingV1UsageNotice>;
 };
 
 /**
@@ -14613,6 +14709,36 @@ export type BillingV1UsageServiceRefreshStorageUsageResponses = {
 };
 
 export type BillingV1UsageServiceRefreshStorageUsageResponse = BillingV1UsageServiceRefreshStorageUsageResponses[keyof BillingV1UsageServiceRefreshStorageUsageResponses];
+
+export type BillingV1UsageServiceGetUsageStatusData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * org_id
+         */
+        org_id?: string;
+    };
+    url: '/billing/v1/usage-status';
+};
+
+export type BillingV1UsageServiceGetUsageStatusErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type BillingV1UsageServiceGetUsageStatusError = BillingV1UsageServiceGetUsageStatusErrors[keyof BillingV1UsageServiceGetUsageStatusErrors];
+
+export type BillingV1UsageServiceGetUsageStatusResponses = {
+    /**
+     * Success
+     */
+    200: BillingV1UsageStatus;
+};
+
+export type BillingV1UsageServiceGetUsageStatusResponse = BillingV1UsageServiceGetUsageStatusResponses[keyof BillingV1UsageServiceGetUsageStatusResponses];
 
 export type ClientauthV1ClientCredentialServiceListClientCredentialsData = {
     body?: never;
