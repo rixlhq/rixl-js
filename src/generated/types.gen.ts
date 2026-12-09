@@ -5,6 +5,132 @@ export type ClientOptions = {
 };
 
 /**
+ * ActivityRecord
+ */
+export type ActivityV1ActivityRecord = {
+    /**
+     * id
+     */
+    id?: string;
+    /**
+     * occurred_at
+     */
+    occurred_at?: GoogleProtobufTimestamp;
+    /**
+     * action
+     */
+    action?: string;
+    /**
+     * outcome
+     */
+    outcome?: string;
+    /**
+     * error_code
+     */
+    error_code?: string;
+    /**
+     * actor_type
+     */
+    actor_type?: string;
+    /**
+     * actor_id
+     */
+    actor_id?: string;
+    /**
+     * actor_label
+     */
+    actor_label?: string;
+    /**
+     * resource_type
+     */
+    resource_type?: string;
+    /**
+     * resource_id
+     */
+    resource_id?: string;
+    /**
+     * project_id
+     */
+    project_id?: string;
+    /**
+     * request_id
+     */
+    request_id?: string;
+    /**
+     * client_ip
+     */
+    client_ip?: string;
+    /**
+     * user_agent
+     */
+    user_agent?: string;
+    /**
+     * metadata
+     */
+    metadata?: GoogleProtobufStruct;
+};
+
+/**
+ * ListActivityRequest
+ */
+export type ActivityV1ListActivityRequest = {
+    /**
+     * org_id
+     */
+    org_id?: string;
+    /**
+     * page_size
+     */
+    page_size?: number;
+    /**
+     * page_token
+     */
+    page_token?: string;
+    /**
+     * action_prefix
+     */
+    action_prefix?: string;
+    /**
+     * actor_type
+     */
+    actor_type?: string;
+    /**
+     * actor_id
+     */
+    actor_id?: string;
+    /**
+     * resource_type
+     */
+    resource_type?: string;
+    /**
+     * resource_id
+     */
+    resource_id?: string;
+    /**
+     * occurred_from
+     */
+    occurred_from?: GoogleProtobufTimestamp;
+    /**
+     * occurred_to
+     */
+    occurred_to?: GoogleProtobufTimestamp;
+};
+
+/**
+ * ListActivityResponse
+ */
+export type ActivityV1ListActivityResponse = {
+    /**
+     * records
+     */
+    records?: Array<ActivityV1ActivityRecord>;
+    /**
+     * next_page_token
+     */
+    next_page_token?: string;
+};
+
+/**
  * AnalyticsEvent
  *
  * At most one of `session_start`, `content_view`, `engagement`, `interaction`, `error` may be set.
@@ -9727,6 +9853,73 @@ export type Error = {
  * Optional key (1-255 visible ASCII characters) that makes the request safe to retry. The first successful response is stored for 24 hours and a retry with the same key and payload is replayed verbatim — same IDs, URLs and expiry — with the response header `Idempotent-Replayed: true`. Reusing the key with a different payload fails with `400`; while the first request is still in flight a retry fails with `409` and a `Retry-After` header. A request that fails stores nothing, so the key can be reused. Replayed responses still count as billed API requests.
  */
 export type IdempotencyKey = string;
+
+export type ActivityV1ActivityServiceListActivityData = {
+    body?: never;
+    path: {
+        /**
+         * org_id
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * page_size
+         */
+        page_size?: number;
+        /**
+         * page_token
+         */
+        page_token?: string;
+        /**
+         * action_prefix
+         */
+        action_prefix?: string;
+        /**
+         * actor_type
+         */
+        actor_type?: string;
+        /**
+         * actor_id
+         */
+        actor_id?: string;
+        /**
+         * resource_type
+         */
+        resource_type?: string;
+        /**
+         * resource_id
+         */
+        resource_id?: string;
+        /**
+         * A point in time in RFC 3339 format, with up to nanosecond precision. Output uses UTC (`Z`); input may use an offset from UTC.
+         */
+        occurred_from?: string;
+        /**
+         * A point in time in RFC 3339 format, with up to nanosecond precision. Output uses UTC (`Z`); input may use an offset from UTC.
+         */
+        occurred_to?: string;
+    };
+    url: '/organizations/{org_id}/activity/v1';
+};
+
+export type ActivityV1ActivityServiceListActivityErrors = {
+    /**
+     * Error. The body is `{"error": "<message>"}`, with `reason` on some 4xx errors. The HTTP status and `reason` carry the meaning.
+     */
+    default: Error;
+};
+
+export type ActivityV1ActivityServiceListActivityError = ActivityV1ActivityServiceListActivityErrors[keyof ActivityV1ActivityServiceListActivityErrors];
+
+export type ActivityV1ActivityServiceListActivityResponses = {
+    /**
+     * Success
+     */
+    200: ActivityV1ListActivityResponse;
+};
+
+export type ActivityV1ActivityServiceListActivityResponse = ActivityV1ActivityServiceListActivityResponses[keyof ActivityV1ActivityServiceListActivityResponses];
 
 export type AnalyticsV1DashboardServiceGetDashboardStatsData = {
     body?: never;
