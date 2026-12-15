@@ -20,6 +20,10 @@ export {ApiError, type ApiErrorContext, type WireErrorBody} from "./api/types";
 
 export {logout, type LogoutResult} from "./auth/logout";
 
+// Session handoff between the sign-in app and the apps it signs users in to
+export {handoff, type Handoff, type HandoffResult, type HandoffFailureReason} from "./handoff";
+export {takeSession, TakeSessionError, type TakenSession, type TakeSessionReason} from "./take-session";
+
 export {user} from "./userStore";
 
 // Type exports

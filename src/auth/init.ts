@@ -38,6 +38,7 @@ import {clearSocialConnectAttempt, hasSocialConnectAttempt} from "./social/socia
 import {connectSocialInternal} from "./social/socialConnections";
 import {setLoginRedirectUrl} from "./authConfig";
 import {isLimitedScopeTokenResponse} from "./utils/requires-action";
+import {abandonHandoff, settleHandoff, takeHandoff} from "./handoff";
 
 /**
  * Configuration options for the authentication client
@@ -57,6 +58,8 @@ export interface AuthClientConfig {
   githubProvider?: GitHubProviderConfig;
   /** Telegram authentication provider configuration (optional) */
   telegramProvider?: TelegramProviderConfig;
+  /** Sign in with a session the sign-in app hands over in the URL fragment. Never set it on the sign-in app itself. */
+  acceptHandoff?: boolean;
 }
 
 /**
@@ -65,8 +68,9 @@ export interface AuthClientConfig {
  * @returns A promise that resolves to the current access token (if available)
  */
 export const initClient = async (config: AuthClientConfig): Promise<string | undefined> => {
+  const taken = takeHandoff(config.acceptHandoff);
   try {
-    await runInitSequence(config);
+    await runInitSequence(config, taken);
   } finally {
     // Also on failure: a rejected exchange must still retire the credential,
     // otherwise the same dead id_token sits in the URL and re-fails on reload.
@@ -75,11 +79,13 @@ export const initClient = async (config: AuthClientConfig): Promise<string | und
   return getToken();
 };
 
-const runInitSequence = async (config: AuthClientConfig): Promise<void> => {
+const runInitSequence = async (config: AuthClientConfig, taken: number | undefined): Promise<void> => {
   try {
     await initConfig(config);
+    await settleHandoff();
     await initPage();
   } finally {
+    abandonHandoff(taken);
     // Unblock waiters even if the provider token exchange failed, otherwise
     // getToken() and every other auth call hang forever. This must happen
     // before initSocials(): connecting a provider calls the authenticated

@@ -12,6 +12,9 @@ export const COOKIE_LIFETIME_MS: number = 30 * 24 * 60 * 60 * 1000;
 export const STATE_STORAGE_KEY_PREFIX: string = GLOBAL_PREFIX + "_state_";
 export const PKCE_STORAGE_KEY_PREFIX: string = GLOBAL_PREFIX + "_pkce_";
 
+/** How long startup waits for the gateway to verify a handed-over session, lock wait included */
+export const HANDOFF_VERIFY_TIMEOUT_MS: number = 10_000;
+
 /** Social connect storage key prefix */
 export const SOCIAL_CONNECT_KEY_PREFIX: string = GLOBAL_PREFIX + "_social_connect_";
 

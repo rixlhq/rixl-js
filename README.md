@@ -236,6 +236,32 @@ An invitation goes to an email address. It isn't a membership, and doesn't appea
 
 A refusal rejects with an `ApiError`; where auth-api names a reason, such as `INVITATION_PENDING`, `INVITATION_EXPIRED`, `INVITATION_EMAIL_MISMATCH` or `EMAIL_NOT_VERIFIED`, it is on `error.data.reason`.
 
+### Signing in through auth.rixl.com
+
+The sign-in app at `auth.rixl.com` signs the user in and sends them back with the session in the URL fragment. An app that receives it sets `acceptHandoff` and reads the outcome once `connect()` resolves:
+
+```ts
+import {connect, handoff} from "@rixl/sdk";
+
+await connect({baseUrl: "https://api.rixl.com", auth: {acceptHandoff: true}});
+
+const outcome = handoff.get();
+if (outcome.result === "stored" && outcome.passkeyCredentialId) markDevicePasskey(outcome.passkeyCredentialId);
+if (outcome.result === "failed") showSignInProblem(outcome.reason);
+```
+
+- `connect()` strips the `rixl_*` keys from the address bar first, then has the gateway verify the handed-over refresh token and stores only the gateway's answer. Call `connect()` before your router and telemetry read the URL.
+- `result` is `"pending"` until `connect()` with `auth` settles it, then `"none"`, `"stored"`, `"same-sign-in"` (the browser already holds that sign-in), `"other-user"` (another user is signed in here; nothing changed, so tell them) or `"failed"` with a `reason`. Keep a default branch: values may be added.
+- A failed handoff can't be retried: the fragment is gone and the sign-in app has handed its session over. Show the reason on a page that doesn't redirect to the sign-in app by itself, or a failure that repeats (`refused`, `store-failed` with cookies blocked, a gateway outage) sends the user round in a loop. `network`, `timeout`, `rate-limited`, `server-error`, `context-changed` (another tab signed in or out meanwhile) and `internal` are worth another sign-in; `refused`, `malformed`, `other-sign-in`, `limited` and `store-failed` need the user or support to act.
+- Startup waits at most 10 seconds for the verification. A network error or a 5xx is retried once inside that time.
+- `signedIn` and `passkeyCredentialId` are set only when the session was stored. The outcome resets when the sign-in ends in the page, and a second `connect()` in the same page keeps it.
+- Never set `acceptHandoff` on the sign-in app. Ship the receiving app with it before the sign-in app starts handing sessions over, or users land signed out with tokens in the address bar.
+
+The sign-in app hands its sign-in over with `takeSession()` (experimental). It resolves `{accessToken, refreshToken, expiresIn}` and ends the sign-in in this browser without revoking it, or `null` when there is no sign-in. It is destructive: call it once per page and keep its result (a module-level promise, not a React effect that discards it on cleanup). It rejects:
+
+- with the refresh's own `ApiError` when the refresh fails. After a 401 the sign-in is gone, so show the sign-in form;
+- with a `TakeSessionError`, clearing nothing. After `"sign-in-changed"`, `"token-expired"` or `"lock-timeout"`, call it again (a `null` then means another call already handed it over). After `"left-org"` or `"not-personal-org"` the sign-in can't be handed over: call `logout()` and show the form.
+
 ## Generated operations
 
 Every API operation is exported under its generated name. The SDK writes a function of its own only where it keeps sign-in state or reshapes a result. For anything else, call the generated one after `connect()`; it gets the same base URL, access token and error handling. Pass `throwOnError: true`:
