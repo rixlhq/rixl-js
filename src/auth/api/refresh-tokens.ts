@@ -9,6 +9,8 @@ export interface RefreshTokenOptions {
   orgId?: string;
   countryCode?: string;
   origin?: string;
+  /** Aborts the request. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -34,6 +36,6 @@ export const refreshTokens = async (
     org_id: options?.orgId,
     ...codeExchange,
   };
-  const {data} = await authV1TokenServiceRefreshToken({body, throwOnError: true});
+  const {data} = await authV1TokenServiceRefreshToken({body, throwOnError: true, signal: options?.signal});
   return data as TokenResponse | LimitedScopeTokenResponse;
 };

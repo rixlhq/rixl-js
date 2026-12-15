@@ -83,4 +83,51 @@ describe("serializeRefresh", () => {
     await Promise.all([two, three]);
     expect(started).toEqual(["first", "second", "third"]);
   });
+
+  it("gives up the queue wait at the signal and never runs the task", async () => {
+    vi.stubGlobal("navigator", {});
+    const {serializeRefresh, startDeadline} = await load();
+    const holder = Promise.withResolvers<void>();
+    const held = serializeRefresh("user-1:s1", () => holder.promise);
+    const deadline = startDeadline(5);
+    const task = vi.fn(async () => "rotated");
+
+    await expect(serializeRefresh("user-1:s1", task, {signal: deadline.signal})).rejects.toMatchObject({name: "TimeoutError"});
+    expect(task).not.toHaveBeenCalled();
+    holder.resolve();
+    await held;
+  });
+
+  it("keeps the next task behind the holder when a waiter gives up", async () => {
+    vi.stubGlobal("navigator", {});
+    const {serializeRefresh, startDeadline} = await load();
+    const holder = Promise.withResolvers<void>();
+    const started: string[] = [];
+    const held = serializeRefresh("user-1:s1", async () => {
+      started.push("holder");
+      await holder.promise;
+    });
+    const deadline = startDeadline(5);
+    const gaveUp = serializeRefresh("user-1:s1", async () => void started.push("gave up"), {signal: deadline.signal});
+    await expect(gaveUp).rejects.toMatchObject({name: "TimeoutError"});
+    const next = serializeRefresh("user-1:s1", async () => void started.push("next"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(started).toEqual(["holder"]);
+    holder.resolve();
+    await Promise.all([held, next]);
+    expect(started).toEqual(["holder", "next"]);
+  });
+
+  it("does not run unlocked when the lock wait with a signal times out", async () => {
+    const timeout = new DOMException("The deadline passed", "TimeoutError");
+    vi.stubGlobal("navigator", {locks: {request: () => Promise.reject(timeout)}});
+    const {serializeRefresh, startDeadline} = await load();
+    const deadline = startDeadline(10_000);
+    const task = vi.fn(async () => "rotated");
+
+    await expect(serializeRefresh("user-1:s1", task, {signal: deadline.signal})).rejects.toBe(timeout);
+    expect(task).not.toHaveBeenCalled();
+    deadline.clear();
+  });
 });

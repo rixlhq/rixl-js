@@ -18,6 +18,8 @@ export interface AuthConfig {
   microsoft?: MicrosoftProviderConfig;
   telegram?: TelegramProviderConfig;
   github?: GitHubProviderConfig;
+  /** Sign in with a session the sign-in app hands over in the URL fragment. Never set it on the sign-in app itself. */
+  acceptHandoff?: boolean;
 }
 
 export interface ConnectConfig {
@@ -62,6 +64,7 @@ export const connect = async (config: ConnectConfig): Promise<string | undefined
       microsoftProvider: config.auth.microsoft,
       telegramProvider: config.auth.telegram,
       githubProvider: config.auth.github,
+      acceptHandoff: config.auth.acceptHandoff,
     });
   }
 
