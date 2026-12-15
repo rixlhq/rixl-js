@@ -2,6 +2,11 @@ name: Build and Release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish to npm if it isn't there yet, e.g. v0.52.0"
+        required: false
+        default: ""
   push:
     branches: [main]
   pull_request:
@@ -26,12 +31,17 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           cache: "true"
           run-install: "true"
 
+      # Skipped when publishing an older tag: the spec has moved on since, and
+      # the tag's code was verified when it was on main.
       - name: Verify generated SDK is up-to-date
+        if: inputs.tag == ''
         run: |
           RIXL_GENERATE=true vp pack
           if ! git diff --quiet -- src/generated; then
@@ -72,10 +82,47 @@ jobs:
           manifest-file: .release-please-manifest.json
           skip-github-pull-request: true
 
+      # Publishes from the run whose checkout is the tagged commit, not from the
+      # run that made the tag. release-please tags the merged release PR, which
+      # can be newer than the push a run is building: on 15 Dec 2026 the run for
+      # an earlier push tagged v0.52.0, packed its own 0.51.0 checkout and failed,
+      # and the run for the release commit skipped publishing because the tag
+      # already existed. Checking the tag and npm here also catches up a release
+      # whose publish failed after tagging, on the next run for that commit.
+      - name: Decide whether to publish to npm
+        id: npm
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.tag != ''
+        # pipefail: a failed ls-remote must fail the step, not read as "not tagged".
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag_sha=$(git ls-remote origin "refs/tags/v$version" "refs/tags/v$version^{}" | tail -n 1 | cut -f 1)
+          if [ "$tag_sha" != "$(git rev-parse HEAD)" ]; then
+            if [ -n "$INPUT_TAG" ]; then
+              echo "::error::$INPUT_TAG has version $version in package.json, and v$version isn't tagged at it"
+              exit 1
+            fi
+            echo "v$version isn't tagged at this commit; nothing to publish"
+            exit 0
+          fi
+          if npm view "@rixl/sdk@$version" version >/dev/null 2>&1; then
+            echo "@rixl/sdk@$version is already on npm"
+            exit 0
+          fi
+          latest=$(npm view @rixl/sdk dist-tags.latest)
+          # npm publish moves "latest"; never move it back to an older version.
+          if [ "$(printf '%s\n%s\n' "$latest" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+            echo "::error::$version is older than npm's latest ($latest)"
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
       # Bun can't publish with NPM OIDC (Trusted Publishing) yet, so we pack with
       # vp and publish with npm.
       - name: Setup Node for npm publish
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        if: steps.npm.outputs.publish == 'true'
         uses: actions/setup-node@v7
         with:
           # npm validates devEngines.runtime on publish; floating "26" drifts
@@ -84,7 +131,7 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - name: Publish to npm
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        if: steps.npm.outputs.publish == 'true'
         run: vp pack && npm publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
