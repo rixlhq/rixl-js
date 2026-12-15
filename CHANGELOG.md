@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.53.0](https://github.com/rixlhq/rixl-js/compare/v0.52.0...v0.53.0) (2026-12-15)
+
+
+### Features
+
+* **auth:** accept a session handed over from auth.rixl.com, and add … ([a2c1d2b](https://github.com/rixlhq/rixl-js/commit/a2c1d2be638edeadb24596dd2a10721c8e5d0318))
+* **auth:** accept a session handed over from auth.rixl.com, and add takeSession() ([8e9bb67](https://github.com/rixlhq/rixl-js/commit/8e9bb67e72e84d4bbfeecbb521c02ceb546ed433))
+
 ## [0.52.0](https://github.com/rixlhq/rixl-js/compare/v0.51.0...v0.52.0) (2026-12-09)
 
 
