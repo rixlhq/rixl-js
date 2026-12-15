@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.52.0](https://github.com/rixlhq/rixl-js/compare/v0.51.0...v0.52.0) (2026-12-09)
+
+
+### Features
+
+* **sdk:** regenerate based on latest OpenAPI spec ([#193](https://github.com/rixlhq/rixl-js/issues/193)) ([f2a34f2](https://github.com/rixlhq/rixl-js/commit/f2a34f2f5a9823733013d64484b4205cce44551a))
+* **sdk:** regenerate based on latest OpenAPI spec ([#195](https://github.com/rixlhq/rixl-js/issues/195)) ([93e9fc2](https://github.com/rixlhq/rixl-js/commit/93e9fc23333d2c6b734c615a6e800aa75cfc383f))
+* **sdk:** regenerate based on latest OpenAPI spec ([#196](https://github.com/rixlhq/rixl-js/issues/196)) ([2459720](https://github.com/rixlhq/rixl-js/commit/24597203e0e8e1d5049179d284a83e0c93826d69))
+* **sdk:** regenerate based on latest OpenAPI spec ([#197](https://github.com/rixlhq/rixl-js/issues/197)) ([301ee50](https://github.com/rixlhq/rixl-js/commit/301ee50d53e826e5dd676c7d41618c1c1b4f0a15))
+* **sdk:** regenerate based on latest OpenAPI spec ([#198](https://github.com/rixlhq/rixl-js/issues/198)) ([c749039](https://github.com/rixlhq/rixl-js/commit/c749039cf7412b71c60582365dc010687f379b11))
+
 ## [0.51.0](https://github.com/rixlhq/rixl-js/compare/v0.50.0...v0.51.0) (2026-12-06)
 
 
