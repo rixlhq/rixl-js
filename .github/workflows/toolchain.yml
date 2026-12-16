@@ -26,7 +26,7 @@ jobs:
         with:
           token: ${{ secrets.BUILD_GITHUB_TOKEN }}
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.22.1
         with:
           cache: "true"
           run-install: "true"
