@@ -1,5 +1,5 @@
 import {describe, it, expect} from "vite-plus/test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {base64urlToBuffer, bufferToBase64url} from "../../auth/passkey-codec";
 
 describe("[property] passkey base64url codec", () => {

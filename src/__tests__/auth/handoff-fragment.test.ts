@@ -3,7 +3,7 @@
  * (openspec: add-session-handoff).
  */
 import {describe, it, expect, beforeEach, afterEach, vi} from "vite-plus/test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {takeHandoffFragment} from "../../auth/handoff-fragment";
 import {createMockJWT} from "../utils/test-helpers";
 
