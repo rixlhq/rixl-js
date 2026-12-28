@@ -1,5 +1,5 @@
 import {describe, it, expect} from "vite-plus/test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {parseUserAgent, type DeviceSummary} from "../../auth/sign-ins/user-agent";
 
 const CHROME_WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
