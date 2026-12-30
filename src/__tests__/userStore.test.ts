@@ -1,165 +1,169 @@
-/**
- * UserStore test suite
- * Tests: user atom, localStorage persistence
- */
-
-import {describe, it, expect, beforeEach} from "vite-plus/test";
-import {user} from "../auth/userStore";
+import {describe, it, expect, afterEach, vi} from "vite-plus/test";
+import {resetSharedRuntime} from "./setup/shared-runtime-reset";
 import {createMockUser} from "./utils/test-helpers";
 
-describe("UserStore", () => {
-  beforeEach(() => {
-    user.set(undefined);
-    if (typeof localStorage !== "undefined") {
-      localStorage.clear();
-    }
+const storageKey = "__rixl_auth_user";
+
+const memoryStorage = (initial: Record<string, string> = {}): Storage => {
+  const values = new Map(Object.entries(initial));
+  return {
+    get length() {
+      return values.size;
+    },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => Array.from(values.keys())[index] ?? null,
+    removeItem: (key) => values.delete(key),
+    setItem: (key, value) => values.set(key, value),
+  };
+};
+
+const importFreshUserStore = async () => {
+  resetSharedRuntime();
+  vi.resetModules();
+  return import("../auth/userStore");
+};
+
+const withoutLocalStorage = async (run: () => Promise<void>) => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Reflect.deleteProperty(globalThis, "localStorage");
+  try {
+    await run();
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+  }
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetSharedRuntime();
+  vi.resetModules();
+});
+
+describe("userStore initialization", () => {
+  it("loads a stored user before the store is created", async () => {
+    const storedUser = createMockUser({id: "stored-before-import"});
+    vi.stubGlobal("localStorage", memoryStorage({[storageKey]: JSON.stringify(storedUser)}));
+
+    const {user} = await importFreshUserStore();
+
+    expect(user.get()).toEqual(storedUser);
   });
 
-  describe("user atom", () => {
-    it("should initialize as undefined when localStorage is unavailable", () => {
-      expect(user.get()).toBeUndefined();
-    });
+  it.each([
+    ["missing", {}],
+    ["empty", {[storageKey]: ""}],
+    ["the string undefined", {[storageKey]: "undefined"}],
+  ])("initializes undefined when storage is %s", async (_label, initial) => {
+    vi.stubGlobal("localStorage", memoryStorage(initial));
 
-    it("should handle when localStorage is undefined", () => {
-      // This tests the parseUser function's localStorage availability check
-      // In test environment, localStorage exists, but we test the guard logic
-      expect(() => user.get()).not.toThrow();
-    });
+    const {user} = await importFreshUserStore();
 
-    it("should handle when localStorage.getItem is not a function", () => {
-      // Test the typeof check in parseUser
-      expect(() => user.get()).not.toThrow();
-    });
+    expect(user.get()).toBeUndefined();
+  });
 
-    it("should set user data", () => {
-      const mockUser = createMockUser();
-      user.set(mockUser);
+  it("warns and initializes undefined when the stored user is invalid JSON", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("localStorage", memoryStorage({[storageKey]: "{not json"}));
 
-      expect(user.get()).toEqual(mockUser);
-    });
+    const {user} = await importFreshUserStore();
 
-    it("should persist user to localStorage on set", async () => {
-      const mockUser = createMockUser({first_name: "Testuser"});
-      user.set(mockUser);
+    expect(user.get()).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith("Can't parse user data, error: ", expect.any(SyntaxError));
+  });
 
-      // Wait for subscription to trigger
-      await new Promise((resolve) => setTimeout(resolve, 0));
+  it("does not warn for the string undefined", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("localStorage", memoryStorage({[storageKey]: "undefined"}));
 
-      if (typeof localStorage !== "undefined") {
-        const stored = localStorage.getItem("__rixl_auth_user");
-        expect(stored).toBeDefined();
-        if (stored) {
-          expect(JSON.parse(stored)).toEqual(mockUser);
-        }
-      }
-    });
+    const {user} = await importFreshUserStore();
 
-    it("should remove from localStorage when set to undefined", async () => {
-      const mockUser = createMockUser();
-      user.set(mockUser);
+    expect(user.get()).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+  });
 
-      // Wait for subscription
-      await new Promise((resolve) => setTimeout(resolve, 0));
+  it("initializes undefined when localStorage is unavailable", async () => {
+    vi.stubGlobal("localStorage", undefined);
 
-      user.set(undefined);
+    const {user} = await importFreshUserStore();
 
-      // Wait for subscription
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(user.get()).toBeUndefined();
+  });
 
-      if (typeof localStorage !== "undefined") {
-        expect(localStorage.getItem("__rixl_auth_user")).toBeNull();
-      }
-    });
-
-    it("should load user from localStorage on initialization", () => {
-      const mockUser = createMockUser({id: "stored-user"});
-
-      // Test the persistence path
-      user.set(mockUser);
-      const retrieved = user.get();
-
-      expect(retrieved?.id).toBe("stored-user");
-    });
-
-    it("should handle corrupted localStorage data gracefully", () => {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("__rixl_auth_user", "invalid-json{");
-      }
-
-      // Should not throw when getting user
-      expect(() => user.get()).not.toThrow();
-    });
-
-    it("should handle setting and getting user normally", () => {
-      const mockUser = createMockUser();
-      user.set(mockUser);
-      expect(user.get()).toEqual(mockUser);
-    });
-
-    it("should update user data", () => {
-      const mockUser = createMockUser({first_name: "John"});
-      user.set(mockUser);
-
-      const updatedUser = {...mockUser, first_name: "Jane"};
-      user.set(updatedUser);
-
-      expect(user.get()?.first_name).toBe("Jane");
-    });
-
-    it("should handle all user fields", () => {
-      const mockUser = createMockUser({
-        id: "id123",
-        first_name: "John",
-        last_name: "Doe",
-        image_url: "https://example.com/img.jpg",
-        language_code: "fr",
-        email: "olalekan.akande@rixl.com",
-      });
-
-      user.set(mockUser);
-      const retrieved = user.get();
-
-      expect(retrieved).toEqual(mockUser);
-      expect(retrieved?.id).toBe("id123");
-      expect(retrieved?.language_code).toBe("fr");
-    });
-
-    it("should handle localStorage with 'undefined' string value", () => {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("__rixl_auth_user", "undefined");
-      }
-
-      // Should return undefined, not try to parse the string 'undefined'
-      expect(user.get()).toBeUndefined();
-    });
-
-    it("should handle invalid JSON gracefully and warn", () => {
-      if (typeof localStorage !== "undefined") {
-        // Set invalid JSON
-        localStorage.setItem("__rixl_auth_user", "{invalid json}");
-      }
-
-      // Should not throw and return undefined
-      expect(() => user.get()).not.toThrow();
-      expect(user.get()).toBeUndefined();
-    });
-
-    it("should handle empty string in localStorage", () => {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("__rixl_auth_user", "");
-      }
+  it("initializes undefined when localStorage is not declared", async () => {
+    await withoutLocalStorage(async () => {
+      const {user} = await importFreshUserStore();
 
       expect(user.get()).toBeUndefined();
     });
+  });
 
-    it("should handle null value in localStorage", () => {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("__rixl_auth_user", "null");
-      }
+  it("initializes undefined when localStorage is null", async () => {
+    vi.stubGlobal("localStorage", null);
 
-      // null is valid JSON, but should be treated as undefined
-      const result = user.get();
-      expect(result === null || result === undefined).toBe(true);
+    const {user} = await importFreshUserStore();
+
+    expect(user.get()).toBeUndefined();
+  });
+
+  it("initializes undefined when storage does not implement getItem", async () => {
+    vi.stubGlobal("localStorage", {});
+
+    const {user} = await importFreshUserStore();
+
+    expect(user.get()).toBeUndefined();
+  });
+});
+
+describe("userStore persistence", () => {
+  it("writes the exact serialized user and removes it on sign-out", async () => {
+    const storage = memoryStorage();
+    vi.stubGlobal("localStorage", storage);
+    const setItem = vi.spyOn(storage, "setItem");
+    const removeItem = vi.spyOn(storage, "removeItem");
+    const {user} = await importFreshUserStore();
+    const storedUser = createMockUser({id: "persisted-user"});
+    setItem.mockClear();
+
+    user.set(storedUser);
+
+    expect(user.get()).toEqual(storedUser);
+    expect(setItem).toHaveBeenCalledWith(storageKey, JSON.stringify(storedUser));
+    expect(storage.getItem(storageKey)).toBe(JSON.stringify(storedUser));
+
+    removeItem.mockClear();
+    user.set(undefined);
+
+    expect(removeItem).toHaveBeenCalledWith(storageKey);
+    expect(storage.getItem(storageKey)).toBeNull();
+  });
+
+  it("does not throw while updating when localStorage is unavailable", async () => {
+    vi.stubGlobal("localStorage", undefined);
+    const {user} = await importFreshUserStore();
+
+    expect(() => user.set(createMockUser())).not.toThrow();
+    expect(() => user.set(undefined)).not.toThrow();
+  });
+
+  it("does not throw while updating when localStorage is not declared", async () => {
+    await withoutLocalStorage(async () => {
+      const {user} = await importFreshUserStore();
+
+      expect(() => user.set(createMockUser())).not.toThrow();
+      expect(() => user.set(undefined)).not.toThrow();
     });
+  });
+
+  it("does not throw while updating when storage does not implement setItem", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      removeItem: () => undefined,
+      setItem: undefined,
+    });
+    const {user} = await importFreshUserStore();
+
+    expect(() => user.set(createMockUser())).not.toThrow();
+    expect(() => user.set(undefined)).not.toThrow();
   });
 });

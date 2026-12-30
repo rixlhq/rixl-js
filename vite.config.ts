@@ -129,13 +129,13 @@ export default defineConfig({
         "**/__tests__/**",
         "**/example/**",
       ],
-      // Measured 86.97 / 71.94 / 74.67 / 86.5 (statements / branches / functions / lines) when set,
+      // Measured 95.87 / 89.76 / 93.28 / 96.16 (statements / branches / functions / lines) when set,
       // rounded down with at least half a point spare. A ratchet: raise it as tests land; never lower it.
       thresholds: {
-        lines: 86,
-        functions: 74,
-        branches: 71,
-        statements: 86,
+        lines: 95,
+        functions: 92,
+        branches: 89,
+        statements: 95,
       },
     },
   },
